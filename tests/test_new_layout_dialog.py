@@ -5,7 +5,7 @@ Both the New layout and the Duplicate button use this dialog; their own tests ar
 """
 
 from helpers import ok_button
-from layout_publisher.new_layout_dialog import WARNING_NAME_EXISTS, NewLayoutDialog
+from layout_publisher.ui.new_layout_dialog import WARNING_NAME_EXISTS, NewLayoutDialog
 from qgis.PyQt.QtWidgets import QLabel, QLineEdit
 
 

@@ -5,8 +5,8 @@ Those are tested in ``test_panel_refresh.py`` and ``test_panel_publish.py``.
 
 from helpers import shown_message
 
-from layout_publisher.layout_list import MSG_NO_PROJECT
-from layout_publisher.panel import LayoutPublisherPanel
+from layout_publisher.ui.layout_list import MSG_NO_PROJECT
+from layout_publisher.ui.panel import LayoutPublisherPanel
 
 # ---------- Selection buttons: All / None ----------
 

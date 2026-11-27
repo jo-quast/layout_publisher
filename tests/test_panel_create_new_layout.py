@@ -6,8 +6,8 @@ tested in ``test_new_layout_dialog.py``.
 """
 
 from helpers import listed_layouts
-from layout_publisher.panel import MSG_CREATED
-from layout_publisher.publisher import create_layout
+from layout_publisher.ui.panel import MSG_CREATED
+from layout_publisher.core.publisher import create_layout
 
 
 # ---------- creating a layout ----------

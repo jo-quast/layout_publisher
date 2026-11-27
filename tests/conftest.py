@@ -12,8 +12,8 @@ below. Fixtures can request other fixtures the same way.
 
 import pytest
 from helpers import ok_button
-from layout_publisher.new_layout_dialog import NewLayoutDialog
-from layout_publisher.panel import LayoutPublisherPanel
+from layout_publisher.ui.new_layout_dialog import NewLayoutDialog
+from layout_publisher.ui.panel import LayoutPublisherPanel
 from qgis.core import QgsPrintLayout
 from qgis.PyQt.QtWidgets import QDialog, QLineEdit
 
@@ -117,7 +117,7 @@ def opened_layouts(monkeypatch):
     opened = []
     # raising=False: the stub iface has no openLayoutDesigner to replace, so add it
     monkeypatch.setattr(
-        "layout_publisher.panel.iface.openLayoutDesigner",
+        "layout_publisher.ui.panel.iface.openLayoutDesigner",
         lambda layout: opened.append(layout.name()),
         raising=False,
     )

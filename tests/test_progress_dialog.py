@@ -7,8 +7,8 @@ of ``isVisible()``.
 """
 
 import pytest
-from layout_publisher.export_format import ExportFormat
-from layout_publisher.progress_dialog import (
+from layout_publisher.core.export_format import ExportFormat
+from layout_publisher.ui.progress_dialog import (
     COLOR_FAIL,
     COLOR_OK,
     COLOR_PENDING,

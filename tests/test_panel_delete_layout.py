@@ -7,7 +7,7 @@ at once and records the dialog's text.
 
 import pytest
 from helpers import listed_layouts
-from layout_publisher.panel import MAX_LISTED_NAMES, MSG_DELETED, MSG_MORE_LAYOUTS
+from layout_publisher.ui.panel import MAX_LISTED_NAMES, MSG_DELETED, MSG_MORE_LAYOUTS
 from qgis.PyQt.QtWidgets import QMessageBox
 
 

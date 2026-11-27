@@ -4,8 +4,8 @@ Unlike the tests in ``test_panel_publish.py``, these run the real QGIS export an
 files, into pytest's temporary folder ``tmp_path``.
 """
 
-from layout_publisher.export_format import ExportFormat
-from layout_publisher.publisher import export_layout
+from layout_publisher.core.export_format import ExportFormat
+from layout_publisher.core.publisher import export_layout
 from qgis.core import QgsLayoutExporter
 
 

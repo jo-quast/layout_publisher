@@ -51,10 +51,28 @@ folder: it would pack `.git` and editor files. `*.zip` is gitignored.
 
 ## Architecture
 
+The root holds only what QGIS needs there (`__init__.py`, `plugin.py`, `metadata.txt`, `icon.png`)
+plus docs and tests. The code lives in two subpackages, each with an empty `__init__.py` (regular
+packages, not namespace packages): `core/` for work without UI, `ui/` for widgets and dialogs.
+Plugin modules import each other relatively (`from ..core.publisher import …`); tests import
+absolutely (`layout_publisher.ui.panel`), since `tests/` is not part of the package.
+
+Root:
+
 - `__init__.py`: `classFactory(iface)`, the QGIS entry point; imports `plugin` lazily.
 - `plugin.py`: `LayoutPublisherPlugin` lifecycle. `initGui` creates the panel and reuses its
   `toggleViewAction()` as the toolbar/menu action; `unload` must call `panel.disconnect_signals()`
   before deleting the panel so project signals don't reach a deleted widget.
+
+`core/`:
+
+- `publisher.py`: work on one layout without UI: `create_layout`, `duplicate_layout`,
+  `refresh_layout`, `export_path`, `export_layout`.
+  Tests that fake the export patch `layout_publisher.ui.panel.export_layout` (where it's used).
+- `export_format.py`: the `ExportFormat` enum (value = shown/saved name, `extension` property).
+
+`ui/`:
+
 - `panel.py`: `LayoutPublisherPanel` (a `QDockWidget`; QGIS calls dock widgets "panels") puts
   the parts together and carries out the actions on the selected layouts (open, rename, refresh,
   publish). Its object name stays `"LayoutPublisherDock"`: QGIS saves the panel's position under it.
@@ -67,7 +85,8 @@ folder: it would pack `.git` and editor files. `*.zip` is gitignored.
     Per-layout failures are collected and reported, not raised.
   - Feedback: `self.status` (`StatusLabel`) for normal messages, `show_error()` for errors
     (status line + QGIS message bar). Message texts are `MSG_*` constants that tests import.
-- `layout_list.py`: `LayoutList`, the hint, list and empty-state message.
+- `layout_list.py`: `LayoutList`, the list and empty-state message (the double-click hint is a
+  tooltip).
   - Stays in sync via `populate`, connected to every signal returned by `_project_signals()`;
     that single tuple is used for both connecting and disconnecting, so add new project signals
     there only. The panel's `disconnect_signals()` delegates to it.
@@ -75,16 +94,12 @@ folder: it would pack `.git` and editor files. `*.zip` is gitignored.
     decides which one (QGIS always has a project, so "in use" = has a file name or is dirty).
   - List items hold only the layout **name** (`selected_names()`); actions look layouts up again
     via `layoutManager().layoutByName()` and must handle `None`.
-- `publisher.py`: work on one layout without UI: `create_layout`, `duplicate_layout`,
-  `refresh_layout`, `export_path`, `export_layout`.
-  Tests that fake the export patch `layout_publisher.panel.export_layout` (where it's used).
 - `new_layout_dialog.py`: `NewLayoutDialog` (a `QgsNewNameDialog` set up like QGIS's own
   "Create Print Layout" dialog), used by both New layout and Duplicate (with a prefilled name)
   via the panel's `_ask_layout_name`. Tests replace its `exec` to answer it headlessly.
 - `icons/`: the plugin's own SVG icons, only for buttons without a matching QGIS theme icon
-  (`open_layout.svg`, `delete_layout.svg`, loaded via `panel.ICONS_DIR`). Prefer
-  `QgsApplication.getThemeIcon()`.
-- `export_format.py`: the `ExportFormat` enum (value = shown/saved name, `extension` property).
+  (`open_layout.svg`, `delete_layout.svg`, loaded via `panel.ICONS_DIR`, which is relative to
+  `ui/`). Prefer `QgsApplication.getThemeIcon()`.
 - `progress_dialog.py`: `PublishProgressDialog`, one row per layout with a status mark.
 - `status_label.py`: `StatusLabel`, the status line with a clear button.
 

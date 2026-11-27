@@ -6,8 +6,8 @@ while a layout is being exported.
 """
 
 import pytest
-from layout_publisher.panel import MSG_PUBLISH_SKIPPED, MSG_PUBLISHED, SETTINGS_DIR
-from layout_publisher.export_format import ExportFormat
+from layout_publisher.ui.panel import MSG_PUBLISH_SKIPPED, MSG_PUBLISHED, SETTINGS_DIR
+from layout_publisher.core.export_format import ExportFormat
 from qgis.core import QgsLayoutExporter
 
 
@@ -56,7 +56,7 @@ def fake_export(panel, monkeypatch):
 
         # Replace the name where it is used: panel.py imported export_layout into its own
         # module, so replacing it in publisher.py would not affect the panel
-        monkeypatch.setattr("layout_publisher.panel.export_layout", export)
+        monkeypatch.setattr("layout_publisher.ui.panel.export_layout", export)
         return exported
 
     return _fake_export

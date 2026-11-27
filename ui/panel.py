@@ -37,11 +37,11 @@ from qgis.PyQt.QtWidgets import (
 )
 from qgis.utils import iface
 
-from .export_format import ExportFormat
+from ..core.export_format import ExportFormat
 from .layout_list import LayoutList
 from .new_layout_dialog import NewLayoutDialog
 from .progress_dialog import PublishProgressDialog
-from .publisher import (
+from ..core.publisher import (
     create_layout,
     duplicate_layout,
     export_layout,

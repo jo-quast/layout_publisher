@@ -6,7 +6,7 @@ tested in ``test_new_layout_dialog.py``.
 """
 
 import pytest
-from layout_publisher.panel import MSG_DUPLICATED
+from layout_publisher.ui.panel import MSG_DUPLICATED
 from qgis.core import (
     QgsLayoutItem,
     QgsLayoutItemLabel,

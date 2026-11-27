@@ -6,7 +6,7 @@ helpers in ``helpers.py``.
 
 from helpers import listed_layouts, shown_message
 
-from layout_publisher.layout_list import MSG_NO_LAYOUTS, MSG_NO_PROJECT
+from layout_publisher.ui.layout_list import MSG_NO_LAYOUTS, MSG_NO_PROJECT
 
 # ---------- Empty state: the message shown instead of the list ----------
 
