@@ -12,7 +12,7 @@ below. Fixtures can request other fixtures the same way.
 
 import pytest
 from helpers import ok_button
-from layout_publisher.ui.new_layout_dialog import NewLayoutDialog
+from layout_publisher.ui.layout_name_dialog import LayoutNameDialog
 from layout_publisher.ui.panel import LayoutPublisherPanel
 from qgis.core import QgsPrintLayout
 from qgis.PyQt.QtWidgets import QDialog, QLineEdit
@@ -77,13 +77,13 @@ def delete_layout():
 
 
 @pytest.fixture
-def answer_dialog(monkeypatch):
-    """Return a function that decides how the next New layout dialog is answered.
+def answer_name_dialog(monkeypatch):
+    """Return a function that decides how the next layout name dialog is answered.
 
     The dialog's ``exec()`` would wait for a user, so it is replaced with a fake that
     types a name and clicks OK or Cancel at once. A "factory fixture", like
-    ``add_layout``: e.g. ``answer_dialog("Site plan")`` types "Site plan" and clicks OK,
-    ``answer_dialog(None)`` clicks Cancel.
+    ``add_layout``: e.g. ``answer_name_dialog("Site plan")`` types "Site plan" and clicks OK,
+    ``answer_name_dialog(None)`` clicks Cancel.
 
     The function returns a list that gets the name each dialog showed when it opened
     (before the fake typed anything), so a test can check a prefilled name.
@@ -101,7 +101,7 @@ def answer_dialog(monkeypatch):
                 return QDialog.DialogCode.Rejected
             return QDialog.DialogCode.Accepted
 
-        monkeypatch.setattr(NewLayoutDialog, "exec", fake_exec)
+        monkeypatch.setattr(LayoutNameDialog, "exec", fake_exec)
         return prefilled
 
     return _answer_dialog

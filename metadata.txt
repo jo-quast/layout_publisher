@@ -18,6 +18,8 @@ changelog=1.2.0
     - Open a single selected layout with a button in the layout toolbar
     - Create a new print layout with a button in the layout toolbar
     - Duplicate a single selected layout with a button in the toolbar
+    - Rename the selected layout with a button in the toolbar, in the same dialog as New layout,
+      which checks the name while typing
     - Delete the selected layouts with a button in the toolbar, after a confirmation
     1.1.0
     - Rename the selected layout directly from the panel

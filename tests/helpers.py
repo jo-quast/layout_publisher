@@ -1,6 +1,6 @@
-"""Small helpers for reading the panel's and dialogs' state in tests."""
+"""Helper functions for reading the panel's and dialogs' state in tests."""
 
-from qgis.PyQt.QtWidgets import QDialogButtonBox
+from qgis.PyQt.QtWidgets import QDialogButtonBox, QLabel
 
 
 def listed_layouts(panel):
@@ -19,5 +19,10 @@ def shown_message(panel):
 
 
 def ok_button(dialog):
-    """Return the OK button of a ``NewLayoutDialog``."""
+    """Return the OK button of a ``LayoutNameDialog``."""
     return dialog.buttonBox().button(QDialogButtonBox.StandardButton.Ok)
+
+
+def shows_warning(dialog, warning_text):
+    """Return whether a ``LayoutNameDialog`` shows a warning with a given text."""
+    return any(warning_text in label.text() for label in dialog.findChildren(QLabel))

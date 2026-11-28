@@ -1,8 +1,7 @@
-"""Tests for creating a layout with the panel's New layout button (``new_layout``).
+"""Tests for creating a layout with the panel's New layout button.
 
-The fixtures ``answer_dialog`` (answers the name dialog) and ``opened_layouts``
-(records layouts opened in the designer) are in ``conftest.py``; the dialog itself is
-tested in ``test_new_layout_dialog.py``.
+The fixtures are in ``conftest.py``; the dialog itself is tested in
+``test_layout_name_dialog.py``.
 """
 
 from helpers import listed_layouts
@@ -13,9 +12,9 @@ from layout_publisher.core.publisher import create_layout
 # ---------- creating a layout ----------
 
 
-def test_new_layout_creates_and_opens_layout(panel, project, answer_dialog, opened_layouts):
+def test_new_layout_creates_and_opens_layout(panel, project, answer_name_dialog, opened_layouts):
     """OK with a name adds an empty layout with that name and opens it in the designer."""
-    answer_dialog("Site plan")
+    answer_name_dialog("Site plan")
 
     panel.new_layout()
 
@@ -29,9 +28,9 @@ def test_new_layout_creates_and_opens_layout(panel, project, answer_dialog, open
     assert project.isDirty()
 
 
-def test_new_layout_without_name_generates_one(panel, project, answer_dialog, opened_layouts):
+def test_new_layout_without_name_generates_one(panel, project, answer_name_dialog, opened_layouts):
     """OK with an empty name creates a layout with a generated name, like QGIS does."""
-    answer_dialog("")
+    answer_name_dialog("")
 
     panel.new_layout()
 
@@ -39,9 +38,9 @@ def test_new_layout_without_name_generates_one(panel, project, answer_dialog, op
     assert opened_layouts == ["Layout 1"]
 
 
-def test_new_layout_cancelled(panel, project, answer_dialog, opened_layouts):
+def test_new_layout_cancelled(panel, project, answer_name_dialog, opened_layouts):
     """Cancel creates and opens nothing."""
-    answer_dialog(None)
+    answer_name_dialog(None)
 
     panel.new_layout()
 
@@ -50,11 +49,11 @@ def test_new_layout_cancelled(panel, project, answer_dialog, opened_layouts):
 
 
 def test_new_layout_existing_name_not_accepted(
-    panel, project, add_layout, answer_dialog, opened_layouts
+    panel, project, add_layout, answer_name_dialog, opened_layouts
 ):
     """The name of an existing layout disables OK, so no second layout is created."""
     add_layout("Site plan")
-    answer_dialog("Site plan")
+    answer_name_dialog("Site plan")
 
     panel.new_layout()
 

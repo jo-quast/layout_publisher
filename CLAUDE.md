@@ -74,8 +74,9 @@ Root:
 `ui/`:
 
 - `panel.py`: `LayoutPublisherPanel` (a `QDockWidget`; QGIS calls dock widgets "panels") puts
-  the parts together and carries out the actions on the selected layouts (open, rename, refresh,
-  publish). Its object name stays `"LayoutPublisherDock"`: QGIS saves the panel's position under it.
+  the parts together and carries out the actions on the layouts (open, create, duplicate,
+  rename, delete, refresh, publish). Its object name stays `"LayoutPublisherDock"`: QGIS saves
+  the panel's position under it.
   - `__init__` only outlines the panel; the groups are built in `_build_*` methods. Create the
     `LayoutList` before the selection row (the row connects to its `list_widget`).
   - Export folder and format persist in `QgsSettings` (`LayoutPublisher/export_dir`,
@@ -94,12 +95,14 @@ Root:
     decides which one (QGIS always has a project, so "in use" = has a file name or is dirty).
   - List items hold only the layout **name** (`selected_names()`); actions look layouts up again
     via `layoutManager().layoutByName()` and must handle `None`.
-- `new_layout_dialog.py`: `NewLayoutDialog` (a `QgsNewNameDialog` set up like QGIS's own
-  "Create Print Layout" dialog), used by both New layout and Duplicate (with a prefilled name)
-  via the panel's `_ask_layout_name`. Tests replace its `exec` to answer it headlessly.
+- `layout_name_dialog.py`: `LayoutNameDialog` (a `QgsNewNameDialog` set up like QGIS's own
+  "Create Print Layout" dialog), used by New layout, Duplicate (with a prefilled name) and
+  Rename (`rename=True`: current name prefilled and allowed, empty name not allowed) via the
+  panel's `_ask_layout_name`. Tests replace its `exec` to answer it headlessly
+  (`answer_name_dialog` fixture).
 - `icons/`: the plugin's own SVG icons, only for buttons without a matching QGIS theme icon
-  (`open_layout.svg`, `delete_layout.svg`, loaded via `panel.ICONS_DIR`, which is relative to
-  `ui/`). Prefer `QgsApplication.getThemeIcon()`.
+  (`open_layout.svg`, `rename_layout.svg`, `delete_layout.svg`, loaded via `panel.ICONS_DIR`,
+  which is relative to `ui/`). Prefer `QgsApplication.getThemeIcon()`.
 - `progress_dialog.py`: `PublishProgressDialog`, one row per layout with a status mark.
 - `status_label.py`: `StatusLabel`, the status line with a clear button.
 

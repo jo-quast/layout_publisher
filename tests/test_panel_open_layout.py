@@ -1,8 +1,4 @@
-"""Tests for opening a layout with the panel's Open button.
-
-The fixture ``opened_layouts`` (records layouts opened in the designer) is in
-``conftest.py``.
-"""
+"""Tests for opening a layout with the panel's Open button."""
 
 
 def test_open_button_opens_selected_layout(panel, add_layout, opened_layouts):

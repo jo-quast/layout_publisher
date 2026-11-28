@@ -82,9 +82,9 @@ def test_duplicate_button_enabled_only_for_one_selected_layout(panel, add_layout
 
 
 @pytest.mark.usefixtures("original")
-def test_duplicate_creates_and_opens_copy(panel, project, answer_dialog, opened_layouts):
+def test_duplicate_creates_and_opens_copy(panel, project, answer_name_dialog, opened_layouts):
     """OK in the dialog (prefilled with "<name> copy") adds the copy and opens it."""
-    prefilled = answer_dialog("Site plan copy")
+    prefilled = answer_name_dialog("Site plan copy")
     select(panel, "Site plan")
 
     panel.btn_duplicate.click()
@@ -101,9 +101,9 @@ def test_duplicate_creates_and_opens_copy(panel, project, answer_dialog, opened_
 
 
 @pytest.mark.usefixtures("opened_layouts")
-def test_duplicate_copies_items(panel, project, original, answer_dialog):
+def test_duplicate_copies_items(panel, project, original, answer_name_dialog):
     """The copy has the same items as the original, in the same places."""
-    answer_dialog("Site plan copy")
+    answer_name_dialog("Site plan copy")
     select(panel, "Site plan")
 
     panel.btn_duplicate.click()
@@ -116,9 +116,9 @@ def test_duplicate_copies_items(panel, project, original, answer_dialog):
 
 
 @pytest.mark.usefixtures("original")
-def test_duplicate_cancelled(panel, project, answer_dialog, opened_layouts):
+def test_duplicate_cancelled(panel, project, answer_name_dialog, opened_layouts):
     """Cancel creates and opens nothing."""
-    answer_dialog(None)
+    answer_name_dialog(None)
     select(panel, "Site plan")
 
     panel.btn_duplicate.click()
