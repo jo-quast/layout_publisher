@@ -1,7 +1,7 @@
 """The list of the project's print layouts at the top of the Layout Publisher panel."""
 
 from qgis.core import QgsProject
-from qgis.PyQt.QtCore import QItemSelectionModel, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QItemSelectionModel, Qt, pyqtSignal, QSize
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QLabel,
@@ -59,6 +59,8 @@ class LayoutList(QWidget):
 
         # Multi-selection list; the panel's actions work on the selected layouts
         self.list_widget = QListWidget()
+        size = self.list_widget.fontMetrics().height()
+        self.list_widget.setIconSize(QSize(size, size))
         self.list_widget.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         box_layout.addWidget(self.list_widget)
 
@@ -128,7 +130,7 @@ class LayoutList(QWidget):
         project = QgsProject.instance()
         layouts = project.layoutManager().layouts()
         for lyt in sorted(layouts, key=lambda lay: lay.name().lower()):
-            item = QListWidgetItem(lyt.name())
+            item = QListWidgetItem(lyt.icon(), lyt.name())
             self.list_widget.addItem(item)
             if lyt.name() in previously_selected:
                 item.setSelected(True)
