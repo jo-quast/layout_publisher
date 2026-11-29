@@ -1,4 +1,4 @@
-"""Tests for the layout list (``LayoutList``): the empty state and keeping in sync.
+"""Tests for the layout list: the empty state and keeping in sync.
 
 The tests use the ``panel`` fixture, which contains the list, and read it with the
 helpers in ``helpers.py``.

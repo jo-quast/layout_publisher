@@ -81,8 +81,8 @@ def answer_name_dialog(monkeypatch):
     """Return a function that decides how the next layout name dialog is answered.
 
     The dialog's ``exec()`` would wait for a user, so it is replaced with a fake that
-    types a name and clicks OK or Cancel at once. A "factory fixture", like
-    ``add_layout``: e.g. ``answer_name_dialog("Site plan")`` types "Site plan" and clicks OK,
+    types a name and clicks OK or Cancel at once. A "factory fixture": e.g.
+    ``answer_name_dialog("Site plan")`` types "Site plan" and clicks OK,
     ``answer_name_dialog(None)`` clicks Cancel.
 
     The function returns a list that gets the name each dialog showed when it opened

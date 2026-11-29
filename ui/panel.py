@@ -12,8 +12,10 @@ across sessions and projects.
 import os
 
 from qgis.core import Qgis, QgsApplication, QgsLayoutExporter, QgsProject, QgsSettings
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
+    QAction,
     QApplication,
     QComboBox,
     QDialog,
@@ -31,16 +33,12 @@ from qgis.PyQt.QtWidgets import (
 )
 from qgis.utils import iface
 
+from ..core import layouts
 from ..core.export_format import ExportFormat
 from .layout_list import LayoutList
 from .layout_name_dialog import LayoutNameDialog
 from .progress_dialog import PublishProgressDialog
-from ..core.publisher import (
-    create_layout,
-    duplicate_layout,
-    export_layout,
-    export_path,
-)
+from ..core.publisher import export_layout, export_path
 from .status_label import StatusLabel
 
 # The plugin's own icons, for buttons that have no matching QGIS theme icon
@@ -54,6 +52,9 @@ LEVEL_CRITICAL = Qgis.MessageLevel.Critical
 
 # Status line texts; the {placeholders} are filled in with str.format()
 MSG_SELECT_LAYOUT = "Please select at least one layout."
+# For actions on a single layout; {action} is the verb, e.g. "rename"
+MSG_SELECT_ONE_LAYOUT = "Please select exactly one layout to {action}."
+MSG_LAYOUT_NOT_FOUND = "Layout '{name}' not found."
 MSG_CREATED = "Created layout '{name}'."
 MSG_DUPLICATED = "Duplicated '{original}' as '{name}'."
 MSG_DELETED = "Deleted {n_deleted} layout(s)."
@@ -97,7 +98,7 @@ def make_group(title):
 class LayoutPublisherPanel(QDockWidget):
     """Dockable panel to manage and publish the project's print layouts.
 
-    The panel puts together the toolbar row, the layout list (``LayoutList``), the Publish
+    The panel puts together the toolbar row, the layout list, the Publish
     group and the status line, and carries out the actions on the layouts.
     """
 
@@ -117,23 +118,27 @@ class LayoutPublisherPanel(QDockWidget):
         self._publish_dialog = None  # reference so the dialog isn't garbage-collected
 
         body = QWidget()
-        layout = QVBoxLayout(body)
-        layout.addLayout(self._build_toolbar_row())
+        box_layout = QVBoxLayout(body)
+        self._create_user_actions()
+        box_layout.addLayout(self._build_toolbar_row())
         # The list must be built before the selection row, which connects to it
         self.layout_list = LayoutList()
+        # A double-click selects the item first, so it opens the clicked layout
         self.layout_list.list_widget.itemDoubleClicked.connect(
-            lambda item: self.open_layout(item.text())
+            lambda _item: self._run_on_selected_layout("open", self.open_layout)
         )
-        self.layout_list.list_widget.itemSelectionChanged.connect(
-            self.update_selected_layout_buttons
+        self.layout_list.list_widget.itemSelectionChanged.connect(self.update_layout_actions_state)
+        self.layout_list.list_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
+        self.layout_list.list_widget.addActions(
+            [self.act_open, self.act_duplicate, self.act_rename, self.act_delete]
         )
         self.layout_list.setToolTip("Double-click a layout to open it in the layout designer")
-        layout.addWidget(self.layout_list, 1)  # stretch: the list takes the free space
+        box_layout.addWidget(self.layout_list, 1)  # stretch: the list takes the free space
 
-        layout.addLayout(self._build_selection_row())
-        layout.addWidget(self._build_publish_group())
+        box_layout.addLayout(self._build_selection_row())
+        box_layout.addWidget(self._build_publish_group())
         self.status = StatusLabel()
-        layout.addWidget(self.status)
+        box_layout.addWidget(self.status)
         self.setWidget(body)
 
         self.refresh_dir_display()
@@ -141,12 +146,52 @@ class LayoutPublisherPanel(QDockWidget):
 
     # ---------- building the panel ----------
 
+    def _create_user_actions(self):
+        """Create the actions on the selected layouts: Open, Duplicate, Rename and Delete.
+
+        The toolbar buttons show these actions, so their icon, tooltip and enabled state
+        are set here. They start disabled and are enabled to match the selection. Each
+        runs its action method with the selected layout name(s).
+        """
+        self.act_open = QAction(
+            QIcon(os.path.join(ICONS_DIR, "open_layout.svg")), "Open layout", self
+        )
+        self.act_open.setToolTip("Open the selected layout in the layout designer")
+        self.act_open.setEnabled(False)
+        self.act_open.triggered.connect(
+            lambda: self._run_on_selected_layout("open", self.open_layout)
+        )
+
+        self.act_duplicate = QAction(
+            QgsApplication.getThemeIcon("mActionDuplicateLayout.svg"), "Duplicate layout…", self
+        )
+        self.act_duplicate.setToolTip("Duplicate the selected layout")
+        self.act_duplicate.setEnabled(False)
+        self.act_duplicate.triggered.connect(
+            lambda: self._run_on_selected_layout("duplicate", self.duplicate_layout)
+        )
+
+        self.act_rename = QAction(
+            QIcon(os.path.join(ICONS_DIR, "rename_layout.svg")), "Rename layout…", self
+        )
+        self.act_rename.setToolTip("Rename the selected layout")
+        self.act_rename.setEnabled(False)
+        self.act_rename.triggered.connect(
+            lambda: self._run_on_selected_layout("rename", self.rename_layout)
+        )
+
+        self.act_delete = QAction(
+            QIcon(os.path.join(ICONS_DIR, "delete_layout.svg")), "Delete layouts…", self
+        )
+        self.act_delete.setToolTip("Delete the selected layouts")
+        self.act_delete.setEnabled(False)
+        self.act_delete.triggered.connect(
+            lambda: self._run_on_selected_layouts(self.delete_layouts)
+        )
+
     def _build_toolbar_row(self):
         """Create the row of tool buttons above the layout list: Open, New, Duplicate, Rename
         and Delete.
-
-        Open, Duplicate, Rename and Delete depend on the selection and start disabled;
-        ``update_selected_layout_buttons`` enables them.
 
         Returns:
             QHBoxLayout: The row of buttons.
@@ -155,10 +200,7 @@ class LayoutPublisherPanel(QDockWidget):
         buttons = []
 
         self.btn_open = QToolButton()
-        self.btn_open.setIcon(QIcon(os.path.join(ICONS_DIR, "open_layout.svg")))
-        self.btn_open.setToolTip("Open the selected layout in the layout designer")
-        self.btn_open.setEnabled(False)
-        self.btn_open.clicked.connect(self.open_selected_layout)
+        self.btn_open.setDefaultAction(self.act_open)
         buttons.append(self.btn_open)
 
         self.btn_new = QToolButton()
@@ -168,24 +210,15 @@ class LayoutPublisherPanel(QDockWidget):
         buttons.append(self.btn_new)
 
         self.btn_duplicate = QToolButton()
-        self.btn_duplicate.setIcon(QgsApplication.getThemeIcon("mActionDuplicateLayout.svg"))
-        self.btn_duplicate.setToolTip("Duplicate the selected layout")
-        self.btn_duplicate.setEnabled(False)
-        self.btn_duplicate.clicked.connect(self.duplicate_selected_layout)
+        self.btn_duplicate.setDefaultAction(self.act_duplicate)
         buttons.append(self.btn_duplicate)
 
         self.btn_rename = QToolButton()
-        self.btn_rename.setIcon(QIcon(os.path.join(ICONS_DIR, "rename_layout.svg")))
-        self.btn_rename.setToolTip("Rename the selected layout")
-        self.btn_rename.setEnabled(False)
-        self.btn_rename.clicked.connect(self.rename_layout)
+        self.btn_rename.setDefaultAction(self.act_rename)
         buttons.append(self.btn_rename)
 
         self.btn_delete = QToolButton()
-        self.btn_delete.setIcon(QIcon(os.path.join(ICONS_DIR, "delete_layout.svg")))
-        self.btn_delete.setToolTip("Delete the selected layouts")
-        self.btn_delete.setEnabled(False)
-        self.btn_delete.clicked.connect(self.delete_selected_layouts)
+        self.btn_delete.setDefaultAction(self.act_delete)
         buttons.append(self.btn_delete)
 
         for btn in buttons:
@@ -256,7 +289,7 @@ class LayoutPublisherPanel(QDockWidget):
         box_layout.addLayout(loc_row)
 
         btn_publish = QPushButton("Publish")
-        btn_publish.clicked.connect(self.publish_layouts)
+        btn_publish.clicked.connect(lambda: self._run_on_selected_layouts(self.publish_layouts))
         box_layout.addWidget(btn_publish)
         return box
 
@@ -273,37 +306,34 @@ class LayoutPublisherPanel(QDockWidget):
         """Ask for a name, then create an empty print layout and open it in the layout designer.
 
         If the name is left empty, a unique one such as "Layout 1" is generated. The
-        new layout is selected in the list.
+        new layout is selected in the list. If it can't be created, an error is shown.
         """
         name = self._ask_layout_name()
         if name is None:
             return  # cancelled
-        lyt = create_layout(QgsProject.instance(), name)
+        lyt = layouts.create(QgsProject.instance(), name)
+        if lyt is None:
+            self.show_error(f"Layout '{name}' could not be created.")
+            return
         self._show_added_layout(lyt, MSG_CREATED.format(name=lyt.name()))
 
-    def duplicate_selected_layout(self):
-        """Ask for a name, then copy the selected layout and open the copy in the layout designer.
+    def duplicate_layout(self, original_name):
+        """Ask for a name, then copy a layout and open the copy in the layout designer.
 
-        Exactly one layout must be selected. The copy has the same items and settings
-        as the original. The name is prefilled with "<original name> copy"; if it is
-        left empty, a unique one is generated. The copy is selected in the list.
+        The copy has the same items and settings as the original. The name is prefilled
+        with "<original name> copy"; if it is left empty, a unique one is generated. The
+        copy is selected in the list. If it can't be created, an error is shown.
+
+        Args:
+            original_name (str): The name of the layout to copy.
         """
-        selected = self.layout_list.selected_names()
-        if len(selected) != 1:
-            self.status.setText("Please select exactly one layout to duplicate.")
-            return
-
-        original_name = selected[0]
-        project = QgsProject.instance()
-        original = project.layoutManager().layoutByName(original_name)
-        if original is None:
-            self.show_error(f"Layout '{original_name}' not found.")
-            return
-
         name = self._ask_layout_name(f"{original_name} copy")
         if name is None:
             return  # cancelled
-        lyt = duplicate_layout(project, original, name)
+        original = self._find_layout(original_name)
+        if original is None:
+            return
+        lyt = layouts.duplicate(QgsProject.instance(), original, name)
         if lyt is None:
             self.show_error(f"Layout '{original_name}' could not be duplicated.")
             return
@@ -337,67 +367,116 @@ class LayoutPublisherPanel(QDockWidget):
             lyt (QgsPrintLayout): The layout that was just added to the project.
             message (str): The message for the status line.
         """
-        # Make QGIS ask to save the project when closing
-        QgsProject.instance().setDirty(True)
         # The manager's layoutAdded signal has already added it to the list
         self.layout_list.select_layout(lyt.name())
         self.status.setText(message)
         iface.openLayoutDesigner(lyt)
 
-    def open_selected_layout(self):
-        """Open the selected layout in the layout designer.
+    # The actions take layout names, not layout objects, and look each layout up right
+    # before using it: a layout can be deleted in QGIS meanwhile, e.g. while a dialog is
+    # open or between two exports, and then is reported as not found.
 
-        Connected to the Open button; exactly one layout must be selected.
+    def _selected_name(self, action):
+        """Return the name of the single selected layout, for an action that needs one.
+
+        If not exactly one layout is selected, the status line says so and None is
+        returned. The actions are disabled for other selections anyway, so this is a
+        safety net, e.g. for direct calls.
+
+        Args:
+            action (str): The action's verb for the message, e.g. "rename".
+
+        Returns:
+            str | None: The selected layout's name, or None.
         """
         selected = self.layout_list.selected_names()
         if len(selected) != 1:
-            self.status.setText("Please select exactly one layout to open.")
-            return
-        self.open_layout(selected[0])
+            self.status.setText(MSG_SELECT_ONE_LAYOUT.format(action=action))
+            return None
+        return selected[0]
 
-    def open_layout(self, name):
-        """Open the layout with the given name in the layout designer.
-
-        Used by the Open button and a double-click in the layout list. If the layout
-        is already open, QGIS brings its designer window to the front instead of
-        opening a second one.
+    def _find_layout(self, name):
+        """Return the project's layout with the given name, or None after showing an error.
 
         Args:
-            name (str): Name of the layout to open.
+            name (str): The layout's name.
+
+        Returns:
+            QgsPrintLayout | None: The layout, or None if there is none with that name.
         """
-        lyt = QgsProject.instance().layoutManager().layoutByName(name)
+        lyt = layouts.find(QgsProject.instance(), name)
         if lyt is None:
-            self.show_error(f"Layout '{name}' not found.")
-            return
-        iface.openLayoutDesigner(lyt)
+            self.show_error(MSG_LAYOUT_NOT_FOUND.format(name=name))
+        return lyt
 
-    def delete_selected_layouts(self):
-        """Delete the selected layouts from the project, after the user confirms.
+    def _run_on_selected_layout(self, action, method):
+        """Call an action for one layout with the selected layout's name.
 
-        A dialog lists the layouts to delete; nothing is deleted unless the user
-        clicks Yes. QGIS closes the layout designer of a deleted layout itself.
+        Connected to the actions' signals instead of the action methods themselves,
+        because ``triggered`` passes an argument (``checked``) the methods don't take.
+
+        Args:
+            action (str): The action's verb for the message, e.g. "rename".
+            method (Callable[[str], None]): The action method, called with the name.
+        """
+        name = self._selected_name(action)
+        if name is not None:
+            method(name)
+
+    def _run_on_selected_layouts(self, method):
+        """Call an action for several layouts with the selected layouts' names.
+
+        If no layout is selected, the status line says so and the action isn't called.
+
+        Args:
+            method (Callable[[list[str]], None]): The action method, called with the names.
         """
         names = self.layout_list.selected_names()
         if not names:
             self.status.setText(MSG_SELECT_LAYOUT)
             return
+        method(names)
+
+    def open_layout(self, name):
+        """Open a layout in the layout designer.
+
+        Run by the Open action and a double-click in the layout list (which selects the
+        clicked layout first). If the layout is already open, QGIS brings its designer
+        window to the front instead of opening a second one.
+
+        Args:
+            name (str): The layout's name.
+        """
+        lyt = self._find_layout(name)
+        if lyt is not None:
+            iface.openLayoutDesigner(lyt)
+
+    def delete_layouts(self, names):
+        """Delete layouts from the project, after the user confirms.
+
+        A dialog lists the layouts to delete; nothing is deleted unless the user
+        clicks Yes. QGIS closes the layout designer of a deleted layout itself. Layouts
+        that can't be deleted are listed as errors in the status line.
+
+        Args:
+            names (list[str]): The layouts' names.
+        """
         if not self._confirm_delete(names):
             return  # cancelled
 
-        manager = QgsProject.instance().layoutManager()
+        project = QgsProject.instance()
         n_deleted = 0
         errors = []
         for name in names:
-            lyt = manager.layoutByName(name)
+            lyt = layouts.find(project, name)
             if lyt is None:
                 errors.append(ERROR_NOT_FOUND.format(name=name))
                 continue
             # The manager's layoutRemoved signal removes it from the list
-            manager.removeLayout(lyt)
-            n_deleted += 1
-        if n_deleted:
-            # Make QGIS ask to save the project when closing
-            QgsProject.instance().setDirty(True)
+            if layouts.delete(project, lyt):
+                n_deleted += 1
+            else:
+                errors.append(f"'{name}' could not be deleted")
 
         msg = MSG_DELETED.format(n_deleted=n_deleted)
         if errors:
@@ -407,7 +486,7 @@ class LayoutPublisherPanel(QDockWidget):
     def _confirm_delete(self, names):
         """Ask whether to delete the given layouts, listing their names.
 
-        At most ``MAX_LISTED_NAMES`` names are listed, so the dialog stays small; the
+        At most a fixed number of names are listed, so the dialog stays small; the
         rest are counted in a last line.
 
         Args:
@@ -432,53 +511,47 @@ class LayoutPublisherPanel(QDockWidget):
     def update_selection_buttons(self):
         """Enable the All / None buttons only when the layout list isn't empty.
 
-        Connected to ``LayoutList.populated``, and called once in ``__init__``, because
-        the list is first filled before this connection exists.
+        Connected to the list's signal that it was filled, and called once when the panel
+        is built, because the list is first filled before this connection exists.
         """
         enabled = not self.layout_list.is_empty()
         self.btn_all.setEnabled(enabled)
         self.btn_none.setEnabled(enabled)
 
-    def update_selected_layout_buttons(self):
+    def update_layout_actions_state(self):
         """Enable the buttons that act on the selected layouts, depending on the selection.
 
         Open, Duplicate and Rename need exactly one selected layout, Delete at least one.
         """
         n_selected = len(self.layout_list.selected_names())
-        self.btn_open.setEnabled(n_selected == 1)
-        self.btn_duplicate.setEnabled(n_selected == 1)
-        self.btn_rename.setEnabled(n_selected == 1)
-        self.btn_delete.setEnabled(n_selected > 0)
+        self.act_open.setEnabled(n_selected == 1)
+        self.act_duplicate.setEnabled(n_selected == 1)
+        self.act_rename.setEnabled(n_selected == 1)
+        self.act_delete.setEnabled(n_selected > 0)
 
-    def rename_layout(self):
-        """Rename the selected layout, asking for the new name with ``LayoutNameDialog``.
+    def rename_layout(self, old_name):
+        """Rename a layout, asking for the new name with the layout name dialog.
 
-        Exactly one layout must be selected. The dialog opens with the current name and
-        only accepts a name that is not empty and not used by another layout, because
-        QGIS requires unique layout names.
+        The dialog opens with the current name and only accepts a name that is not empty
+        and not used by another layout, because layout names are unique in QGIS. If the
+        layout can't be renamed, an error is shown.
+
+        Args:
+            old_name (str): The layout's current name.
         """
-        selected = self.layout_list.selected_names()
-        if len(selected) != 1:
-            self.status.setText("Please select exactly one layout to rename.")
-            return
-
-        old_name = selected[0]
-        manager = QgsProject.instance().layoutManager()
-        lyt = manager.layoutByName(old_name)
-        if lyt is None:
-            self.show_error(f"Layout '{old_name}' not found.")
-            return
-
         new_name = self._ask_layout_name(old_name, rename=True)
         if new_name is None:
             return  # cancelled
         new_name = new_name.strip()
         if new_name == old_name:
             return  # unchanged
+        lyt = self._find_layout(old_name)
+        if lyt is None:
+            return
 
-        lyt.setName(new_name)
-        # Make QGIS ask to save the project when closing
-        QgsProject.instance().setDirty(True)
+        if not layouts.rename(QgsProject.instance(), lyt, new_name):
+            self.show_error(f"Layout '{old_name}' could not be renamed to '{new_name}'.")
+            return
         # The manager's layoutRenamed signal has already refreshed the list,
         # but the old name is no longer selected, so select the new one.
         self.layout_list.select_layout(new_name)
@@ -519,8 +592,8 @@ class LayoutPublisherPanel(QDockWidget):
 
     # ---------- publish layouts ----------
 
-    def publish_layouts(self):
-        """Export the selected layouts to the export folder in the selected format.
+    def publish_layouts(self, names):
+        """Export layouts to the export folder in the selected format.
 
         Shows an error if no export folder is set (or it no longer exists)
         and nothing is exported. Otherwise a progress dialog is opened and
@@ -531,6 +604,9 @@ class LayoutPublisherPanel(QDockWidget):
         exported is finished first (the export can't be interrupted), and the
         remaining layouts are skipped. A summary, including any errors and
         skipped layouts, is shown in the status line afterwards.
+
+        Args:
+            names (list[str]): The layouts' names, in the order they are exported.
         """
         export_dir = self.export_dir()
         if not export_dir:
@@ -540,13 +616,8 @@ class LayoutPublisherPanel(QDockWidget):
             self.show_error(f"Export location does not exist: {export_dir}")
             return
 
-        names = self.layout_list.selected_names()
-        if not names:
-            self.status.setText(MSG_SELECT_LAYOUT)
-            return
-
         fmt = self.format_combo.currentData()
-        manager = QgsProject.instance().layoutManager()
+        project = QgsProject.instance()
         n_ok = 0
         n_skipped = 0
         errors = []
@@ -567,7 +638,7 @@ class LayoutPublisherPanel(QDockWidget):
             dialog.set_running(name)
             QApplication.processEvents()
 
-            lyt = manager.layoutByName(name)
+            lyt = layouts.find(project, name)
             if lyt is None:
                 errors.append(ERROR_NOT_FOUND.format(name=name))
                 dialog.set_failed(name, TOOLTIP_NOT_FOUND)

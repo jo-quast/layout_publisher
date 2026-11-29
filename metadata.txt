@@ -21,6 +21,8 @@ changelog=1.2.0
     - Rename the selected layout with a button in the toolbar, in the same dialog as New layout,
       which checks the name while typing
     - Delete the selected layouts with a button in the toolbar, after a confirmation
+    - Right-click the layout list for Open, Duplicate, Rename and Delete; actions that
+      don't fit the selection are greyed out, in the menu and in the toolbar
     - The Refresh section is gone: published layouts always show the current state of the
       project (maps, legends, labels, tables and pictures), without refreshing them first
     1.1.0

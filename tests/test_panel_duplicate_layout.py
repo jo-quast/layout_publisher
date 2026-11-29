@@ -1,8 +1,8 @@
-"""Tests for duplicating a layout with the panel's Duplicate button.
+"""Tests for duplicating a layout with the panel's Duplicate action.
 
-The fixtures ``answer_dialog`` (answers the name dialog) and ``opened_layouts``
-(records layouts opened in the designer) are in ``conftest.py``; the dialog itself is
-tested in ``test_new_layout_dialog.py``.
+The fixtures that answer the name dialog and record opened layouts are in
+``conftest.py``. The dialog itself, and when the action is enabled, are tested in their
+own modules.
 """
 
 import pytest
@@ -62,22 +62,6 @@ def select(panel, *names):
         list_widget.findItems(name, Qt.MatchFlag.MatchExactly)[0].setSelected(True)
 
 
-# ---------- the button state ----------
-
-
-@pytest.mark.usefixtures("original")
-def test_duplicate_button_enabled_only_for_one_selected_layout(panel, add_layout):
-    """Duplicate is enabled only while exactly one layout is selected."""
-    add_layout("Overview")
-    assert not panel.btn_duplicate.isEnabled()  # nothing selected
-
-    select(panel, "Site plan")
-    assert panel.btn_duplicate.isEnabled()
-
-    select(panel, "Site plan", "Overview")
-    assert not panel.btn_duplicate.isEnabled()
-
-
 # ---------- duplicating ----------
 
 
@@ -87,7 +71,7 @@ def test_duplicate_creates_and_opens_copy(panel, project, answer_name_dialog, op
     prefilled = answer_name_dialog("Site plan copy")
     select(panel, "Site plan")
 
-    panel.btn_duplicate.click()
+    panel.act_duplicate.trigger()
 
     assert prefilled == ["Site plan copy"]
     assert project.layoutManager().layoutByName("Site plan copy") is not None
@@ -106,7 +90,7 @@ def test_duplicate_copies_items(panel, project, original, answer_name_dialog):
     answer_name_dialog("Site plan copy")
     select(panel, "Site plan")
 
-    panel.btn_duplicate.click()
+    panel.act_duplicate.trigger()
 
     copy = project.layoutManager().layoutByName("Site plan copy")
     assert item_summary(copy) == item_summary(original)
@@ -121,7 +105,7 @@ def test_duplicate_cancelled(panel, project, answer_name_dialog, opened_layouts)
     answer_name_dialog(None)
     select(panel, "Site plan")
 
-    panel.btn_duplicate.click()
+    panel.act_duplicate.trigger()
 
     assert [lyt.name() for lyt in project.layoutManager().layouts()] == ["Site plan"]
     assert opened_layouts == []

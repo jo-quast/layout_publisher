@@ -1,7 +1,7 @@
-"""Tests for the dialog asking for a layout's name (``LayoutNameDialog``).
+"""Tests for the dialog asking for a layout's name.
 
 These test which names the dialog accepts. What the New layout, Duplicate and Rename
-buttons do with the answer is tested in the ``test_panel_*`` modules for each button.
+buttons do with the answer is tested in the panel's tests for each button.
 """
 
 import pytest

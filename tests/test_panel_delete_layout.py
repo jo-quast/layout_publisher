@@ -1,7 +1,7 @@
-"""Tests for deleting layouts with the panel's Delete button, and its confirmation dialog.
+"""Tests for deleting layouts with the panel's Delete action, and its confirmation dialog.
 
 The confirmation is a ``QMessageBox.question``, which would wait for a user, so the
-tests replace it with a fake (see ``answer_confirmation`` below) that clicks Yes or No
+tests replace it with a fake (see the fixture below) that clicks Yes or No
 at once and records the dialog's text.
 """
 
@@ -15,7 +15,7 @@ from qgis.PyQt.QtWidgets import QMessageBox
 def answer_confirmation(monkeypatch):
     """Return a function that decides how the delete confirmation is answered.
 
-    A "factory fixture", like ``add_layout``: ``answer_confirmation(True)`` clicks Yes,
+    A "factory fixture": ``answer_confirmation(True)`` clicks Yes,
     ``answer_confirmation(False)`` clicks No. The function returns a list that gets the
     text of each confirmation dialog shown, so a test can check the listed names.
     """
@@ -62,7 +62,7 @@ def test_delete_after_confirmation(panel, project, add_layout, answer_confirmati
     answer_confirmation(True)
     select(panel, "Overview", "Detail")
 
-    panel.btn_delete.click()
+    panel.act_delete.trigger()
 
     assert [lyt.name() for lyt in project.layoutManager().layouts()] == ["Site plan"]
     assert listed_layouts(panel) == ["Site plan"]
@@ -77,7 +77,7 @@ def test_delete_cancelled(panel, project, add_layout, answer_confirmation):
     texts = answer_confirmation(False)
     select(panel, "Overview")
 
-    panel.btn_delete.click()
+    panel.act_delete.trigger()
 
     assert len(texts) == 1  # the confirmation was shown
     assert len(project.layoutManager().layouts()) == 2
@@ -95,7 +95,7 @@ def test_confirmation_lists_selected_layouts(panel, add_layout, answer_confirmat
     texts = answer_confirmation(False)
     select(panel, "Overview", "Detail")
 
-    panel.btn_delete.click()
+    panel.act_delete.trigger()
 
     assert "• Overview" in texts[0]
     assert "• Detail" in texts[0]
@@ -105,12 +105,12 @@ def test_confirmation_lists_selected_layouts(panel, add_layout, answer_confirmat
 
 
 def test_confirmation_lists_all_names_up_to_limit(panel, add_layout, answer_confirmation):
-    """With exactly ``MAX_LISTED_NAMES`` layouts selected, all are listed, with no extra line."""
+    """With as many layouts selected as can be listed, all are listed, with no extra line."""
     names = add_numbered_layouts(add_layout, MAX_LISTED_NAMES)
     texts = answer_confirmation(False)
     panel.layout_list.list_widget.selectAll()
 
-    panel.btn_delete.click()
+    panel.act_delete.trigger()
 
     for name in names:
         assert f"• {name}" in texts[0]
@@ -118,14 +118,14 @@ def test_confirmation_lists_all_names_up_to_limit(panel, add_layout, answer_conf
 
 
 def test_confirmation_caps_listed_names(panel, add_layout, answer_confirmation):
-    """Beyond ``MAX_LISTED_NAMES`` layouts, the rest are counted in a last line instead."""
+    """Beyond the number of names that can be listed, the rest are counted in a last line."""
     n_more = 3
     add_numbered_layouts(add_layout, MAX_LISTED_NAMES + n_more)
     texts = answer_confirmation(False)
     panel.layout_list.list_widget.selectAll()
     selected = panel.layout_list.selected_names()  # in the order the dialog lists them
 
-    panel.btn_delete.click()
+    panel.act_delete.trigger()
 
     for name in selected[:MAX_LISTED_NAMES]:
         assert f"• {name}" in texts[0]

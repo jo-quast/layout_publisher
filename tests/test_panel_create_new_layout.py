@@ -1,12 +1,11 @@
 """Tests for creating a layout with the panel's New layout button.
 
-The fixtures are in ``conftest.py``; the dialog itself is tested in
-``test_layout_name_dialog.py``.
+The fixtures are in ``conftest.py``. The name dialog itself, and creating a layout
+without the panel, are tested in their own modules.
 """
 
 from helpers import listed_layouts
 from layout_publisher.ui.panel import MSG_CREATED
-from layout_publisher.core.publisher import create_layout
 
 
 # ---------- creating a layout ----------
@@ -59,11 +58,3 @@ def test_new_layout_existing_name_not_accepted(
 
     assert len(project.layoutManager().layouts()) == 1
     assert opened_layouts == []
-
-
-def test_create_layout_numbers_generated_names(project):
-    """Without a name, each new layout gets the next free generated name."""
-    first = create_layout(project)
-    second = create_layout(project)
-
-    assert (first.name(), second.name()) == ("Layout 1", "Layout 2")

@@ -1,7 +1,7 @@
 """Tests for the publish progress dialog: the progress bar, the rows' marks and the summary.
 
 The dialog is tested on its own, without the panel or a real export: the tests call
-the methods the export loop in ``publish_layouts`` calls, and check what the dialog
+the methods the panel's export loop calls, and check what the dialog
 shows. Headless, widgets are never visible, so the tests check ``isHidden()`` instead
 of ``isVisible()``.
 """

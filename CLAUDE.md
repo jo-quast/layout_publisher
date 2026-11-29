@@ -54,7 +54,7 @@ folder: it would pack `.git` and editor files. `*.zip` is gitignored.
 The root holds only what QGIS needs there (`__init__.py`, `plugin.py`, `metadata.txt`, `icon.png`)
 plus docs and tests. The code lives in two subpackages, each with an empty `__init__.py` (regular
 packages, not namespace packages): `core/` for work without UI, `ui/` for widgets and dialogs.
-Plugin modules import each other relatively (`from ..core.publisher import …`); tests import
+Plugin modules import each other relatively (`from ..core import layouts`); tests import
 absolutely (`layout_publisher.ui.panel`), since `tests/` is not part of the package.
 
 Root:
@@ -66,8 +66,18 @@ Root:
 
 `core/`:
 
-- `publisher.py`: work on one layout without UI: `create_layout`, `duplicate_layout`,
-  `export_path`, `export_layout`.
+- `layouts.py`: changes a project's layouts (the layout manager is QGIS's model of them):
+  `find`, `create`, `duplicate`, `rename`, `delete`. Used as a module
+  (`from ..core import layouts`, then `layouts.create(...)`). Each change marks the project
+  dirty. Rule: everything that changes layouts goes here; the panel only talks to the user
+  (selection, dialogs, messages) and never calls `layoutManager()` itself.
+  - Layout names are unique, as in QGIS: `addLayout` and `duplicateLayout` refuse a taken
+    name, but `QgsLayout.setName` doesn't check, so `rename` does. Don't allow duplicate
+    names: the plugin finds layouts by name, and exports are named after them.
+  - A change that isn't possible (a taken or empty name, deleting a layout that isn't in the
+    project) changes nothing and returns `None`/`False` instead of raising; the panel turns
+    that into an error message.
+- `publisher.py`: publishing one layout without UI: `export_path`, `export_layout`.
   - `export_layout` first calls `layout.refresh()` (all items, including maps; costs a few
     ms), so data-defined settings are re-evaluated and pictures show replaced files (after
     QGIS's image cache notices, up to 30 s); QGIS keeps maps, legends, labels and tables
@@ -85,6 +95,11 @@ Root:
   the panel's position under it.
   - `__init__` only outlines the panel; the groups are built in `_build_*` methods. Create the
     `LayoutList` before the selection row (the row connects to its `list_widget`).
+  - Open, Duplicate, Rename and Delete are `QAction`s (`act_*`), shown both by the toolbar
+    buttons (`setDefaultAction`) and by the list's right-click menu (`ActionsContextMenu`).
+    `update_layout_actions_state` enables them for the selection (exactly one layout, or at
+    least one for Delete). `triggered` passes `checked`, so they're connected via lambdas;
+    tests call `act_*.trigger()`.
   - Export folder and format persist in `QgsSettings` (`LayoutPublisher/export_dir`,
     `LayoutPublisher/export_format`), i.e. per QGIS profile, not per project.
   - Publishing runs synchronously on the main thread; `QApplication.processEvents()` between
@@ -99,8 +114,10 @@ Root:
     there only. The panel's `disconnect_signals()` delegates to it.
   - When there are no layouts, `populate` shows a message instead of the list; `project_in_use()`
     decides which one (QGIS always has a project, so "in use" = has a file name or is dirty).
-  - List items hold only the layout **name** (`selected_names()`); actions look layouts up again
-    via `layoutManager().layoutByName()` and must handle `None`.
+  - List items hold only the layout **name** (`selected_names()`). The panel's actions take
+    names (`open_layout(name)`, `delete_layouts(names)`, ...) and look each layout up right
+    before using it, via `layouts.find()` / the panel's `_find_layout()`, and must handle
+    `None`: a layout can be deleted meanwhile (e.g. while a dialog is open or between exports).
 - `layout_name_dialog.py`: `LayoutNameDialog` (a `QgsNewNameDialog` set up like QGIS's own
   "Create Print Layout" dialog), used by New layout, Duplicate (with a prefilled name) and
   Rename (`rename=True`: current name prefilled and allowed, empty name not allowed) via the
@@ -115,6 +132,9 @@ Root:
 ## Conventions
 
 - PEP 8, max line length 100; Google-style docstrings (`Args:` / `Returns:`) on classes and methods.
+- Docstrings describe behaviour; mention the plugin's own functions, classes, constants and
+  test modules by name only where unavoidable (e.g. a class's own attributes), so renames
+  don't leave them outdated. Names of QGIS/Qt APIs are fine.
 - Import Qt via `qgis.PyQt`, and use fully qualified enums (e.g. `Qt.AlignmentFlag.AlignTop`,
   `QgsLayoutExporter.ExportResult.Success`) to stay compatible with a future Qt6/QGIS 4 port.
 - UI text is English only.

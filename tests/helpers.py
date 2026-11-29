@@ -19,10 +19,10 @@ def shown_message(panel):
 
 
 def ok_button(dialog):
-    """Return the OK button of a ``LayoutNameDialog``."""
+    """Return the OK button of a layout name dialog."""
     return dialog.buttonBox().button(QDialogButtonBox.StandardButton.Ok)
 
 
 def shows_warning(dialog, warning_text):
-    """Return whether a ``LayoutNameDialog`` shows a warning with a given text."""
+    """Return whether a layout name dialog shows a warning with a given text."""
     return any(warning_text in label.text() for label in dialog.findChildren(QLabel))

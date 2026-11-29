@@ -1,67 +1,19 @@
-"""Creating, duplicating and exporting single layouts, without any user interface.
+"""Publishing single layouts: exporting them as files, without any user interface.
 
-The panel decides which layouts to process and reports the results; the functions
+The panel decides which layouts to publish and reports the results; the functions
 here do the work for one layout at a time. They can be tested without creating
-the panel.
+the panel. Creating, renaming and deleting layouts isn't done here.
 """
 
 import os
 import re
 
-from qgis.core import (
-    QgsLayoutExporter,
-    QgsMasterLayoutInterface,
-    QgsPrintLayout,
-)
+from qgis.core import QgsLayoutExporter
 
 from .export_format import ExportFormat
 
 # Characters that are not allowed in file names on Windows (the strictest system)
 UNSAFE_FILENAME_CHARS = r'[\\/:*?"<>|]'
-
-
-def create_layout(project, name=""):
-    """Create an empty print layout with one page (A4 landscape) and add it to the project.
-
-    Does what QGIS does for Project > New Print Layout.
-
-    Args:
-        project (QgsProject): The project to add the layout to.
-        name (str, optional): The layout's name. If empty, a unique name such as
-            "Layout 1" is generated.
-
-    Returns:
-        QgsPrintLayout: The new layout, now owned by the project's layout manager.
-    """
-    manager = project.layoutManager()
-    if not name:
-        name = manager.generateUniqueTitle(QgsMasterLayoutInterface.Type.PrintLayout)
-    layout = QgsPrintLayout(project)
-    layout.initializeDefaults()  # adds the default page
-    layout.setName(name)
-    manager.addLayout(layout)
-    return layout
-
-
-def duplicate_layout(project, layout, name=""):
-    """Copy a layout, with all its items and settings, and add the copy to the project.
-
-    Does what Duplicate in QGIS's Layout Manager does.
-
-    Args:
-        project (QgsProject): The project the layout belongs to; the copy is added to it.
-        layout (QgsPrintLayout): The layout to copy.
-        name (str, optional): The copy's name. If empty, a unique name such as
-            "Layout 1" is generated.
-
-    Returns:
-        QgsPrintLayout: The copy, now owned by the project's layout manager, or None
-        if QGIS couldn't copy the layout.
-    """
-    manager = project.layoutManager()
-    if not name:
-        name = manager.generateUniqueTitle(QgsMasterLayoutInterface.Type.PrintLayout)
-    return manager.duplicateLayout(layout, name)
 
 
 def export_path(export_dir, name, fmt):

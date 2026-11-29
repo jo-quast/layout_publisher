@@ -27,6 +27,9 @@ into a folder of your choice, up to date with the current state of the project.
   with the same name dialog
 - **Delete:** the last button deletes the selected layouts, after a
   confirmation that lists them
+- Open, Duplicate, Rename and Delete are also in the menu when you right-click
+  the list. They are greyed out when they don't fit the selection: all but
+  Delete need exactly one selected layout
 - **Publish:** export the selected layouts as **PDF**, **PNG** or **SVG**, with
   maps, legends, labels, tables and pictures showing the current state of the
   project, without refreshing them first
@@ -81,8 +84,12 @@ load as a plugin, and it would include all of those files.
    designer.
    To copy a layout, select it and click the Duplicate Layout button next to
    it; the name is prefilled with "*layout name* copy".
+   To rename a layout, select it, click the Rename button, change the name and
+   click **OK**. Layout names must be unique, as everywhere in QGIS.
    To delete layouts, select them and click the Delete button, the last button
    above the list, then confirm with **Yes**.
+   All of these except creating a layout are also in the menu when you
+   right-click a layout in the list.
    Select one or more layouts in the list (Ctrl/Cmd-click or Shift-click, or
    use **All**).
 
