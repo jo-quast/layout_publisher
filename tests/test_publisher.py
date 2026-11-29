@@ -1,7 +1,8 @@
 """Tests for exporting a single layout with ``publisher.export_layout``, in every format.
 
 Unlike the tests in ``test_panel_publish.py``, these run the real QGIS export and write
-files, into pytest's temporary folder ``tmp_path``.
+files, into pytest's temporary folder ``tmp_path``. That exported layouts show the current
+state of the project is tested in ``test_publisher_export_up_to_date.py``.
 """
 
 from layout_publisher.core.export_format import ExportFormat

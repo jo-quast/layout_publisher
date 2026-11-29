@@ -1,12 +1,9 @@
 """The Layout Publisher panel, docked in the QGIS main window.
 
 The panel lists all print layouts of the current QGIS project, has buttons above the
-list to open the selected layout, create a new one, duplicate the selected one or delete
-the selected ones, and offers two actions on the selected layouts:
-
-* **Refresh** - refresh the map items, the other items, or both.
-* **Publish** - export the layouts as PDF, PNG or SVG into a default export
-  location, showing per-layout progress in a small dialog.
+list to open the selected layout, create a new one, duplicate, rename or delete the
+selected ones, and publishes the selected layouts: it exports them as PDF, PNG or SVG
+into a default export location, showing per-layout progress in a small dialog.
 
 The export folder and format are stored with ``QgsSettings`` so they persist
 across sessions and projects.
@@ -15,11 +12,9 @@ across sessions and projects.
 import os
 
 from qgis.core import Qgis, QgsApplication, QgsLayoutExporter, QgsProject, QgsSettings
-from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QDialog,
     QDockWidget,
@@ -45,7 +40,6 @@ from ..core.publisher import (
     duplicate_layout,
     export_layout,
     export_path,
-    refresh_layout,
 )
 from .status_label import StatusLabel
 
@@ -63,17 +57,10 @@ MSG_SELECT_LAYOUT = "Please select at least one layout."
 MSG_CREATED = "Created layout '{name}'."
 MSG_DUPLICATED = "Duplicated '{original}' as '{name}'."
 MSG_DELETED = "Deleted {n_deleted} layout(s)."
-# Added on its own line below a refresh or publish summary if any layout failed
+# Added on its own line below a delete or publish summary if any layout failed
 MSG_ERRORS = "Errors: {errors}"
 # Entry in that error list for a layout that no longer exists
 ERROR_NOT_FOUND = "'{name}' not found"
-
-# Summary in the status line after refreshing, e.g. "Refreshed 1 map(s) and 2 other
-# item(s) in 1 layout(s)."; {items} is the parts below joined by the separator
-MSG_REFRESHED = "Refreshed {items} in {n_layouts} layout(s)."
-MSG_REFRESHED_MAPS = "{n_maps} map(s)"
-MSG_REFRESHED_OTHERS = "{n_others} other item(s)"
-MSG_REFRESHED_SEPARATOR = " and "
 
 # Summary in the status line after publishing; each part goes on its own line
 MSG_PUBLISHED = "Published {n_ok} layout(s) as {fmt} to {export_dir}."
@@ -108,10 +95,10 @@ def make_group(title):
 
 
 class LayoutPublisherPanel(QDockWidget):
-    """Dockable panel to refresh and publish the project's print layouts.
+    """Dockable panel to manage and publish the project's print layouts.
 
-    The panel puts together the toolbar row, the layout list (``LayoutList``), the Refresh
-    and Publish groups and the status line, and carries out the actions on the layouts.
+    The panel puts together the toolbar row, the layout list (``LayoutList``), the Publish
+    group and the status line, and carries out the actions on the layouts.
     """
 
     def __init__(self, parent=None):
@@ -144,7 +131,6 @@ class LayoutPublisherPanel(QDockWidget):
         layout.addWidget(self.layout_list, 1)  # stretch: the list takes the free space
 
         layout.addLayout(self._build_selection_row())
-        layout.addWidget(self._build_refresh_group())
         layout.addWidget(self._build_publish_group())
         self.status = StatusLabel()
         layout.addWidget(self.status)
@@ -152,7 +138,6 @@ class LayoutPublisherPanel(QDockWidget):
 
         self.refresh_dir_display()
         self.update_selection_buttons()
-        self.update_refresh_button()
 
     # ---------- building the panel ----------
 
@@ -229,37 +214,6 @@ class LayoutPublisherPanel(QDockWidget):
 
         row.addStretch()
         return row
-
-    def _build_refresh_group(self):
-        """Create the Refresh group: the Maps / Other items options and the Refresh button.
-
-        Returns:
-            QGroupBox: The group box.
-        """
-        box, box_layout = make_group("Refresh")
-
-        self.chk_refresh_maps = QCheckBox("Maps")
-        self.chk_refresh_maps.setToolTip(
-            "Refresh all map items in the selected layouts. This might take a bit longer."
-        )
-        self.chk_refresh_maps.setChecked(True)
-        self.chk_refresh_maps.toggled.connect(self.update_refresh_button)
-
-        self.chk_refresh_other = QCheckBox("Other items (legends, labels…)")
-        self.chk_refresh_other.setToolTip(
-            "Refresh all other items in the selected layouts, like legends, labels, scale bars, "
-            "tables…. This should be quick."
-        )
-        self.chk_refresh_other.setChecked(True)
-        self.chk_refresh_other.toggled.connect(self.update_refresh_button)
-
-        box_layout.addWidget(self.chk_refresh_maps)
-        box_layout.addWidget(self.chk_refresh_other)
-
-        self.btn_refresh = QPushButton("Refresh")
-        self.btn_refresh.clicked.connect(self.refresh_layout_items)
-        box_layout.addWidget(self.btn_refresh)
-        return box
 
     def _build_publish_group(self):
         """Create the Publish group: format, export location and the Publish button.
@@ -496,15 +450,6 @@ class LayoutPublisherPanel(QDockWidget):
         self.btn_rename.setEnabled(n_selected == 1)
         self.btn_delete.setEnabled(n_selected > 0)
 
-    def update_refresh_button(self):
-        """Enable the Refresh button only if an option is checked.
-
-        Connected to both refresh checkboxes, and called once in ``__init__`` for the
-        starting state; ``toggled`` passes the new state, which is ignored here.
-        """
-        is_enabled = self.chk_refresh_maps.isChecked() or self.chk_refresh_other.isChecked()
-        self.btn_refresh.setEnabled(is_enabled)
-
     def rename_layout(self):
         """Rename the selected layout, asking for the new name with ``LayoutNameDialog``.
 
@@ -572,60 +517,7 @@ class LayoutPublisherPanel(QDockWidget):
         self.status.setText(text)
         iface.messageBar().pushMessage("Layout Publisher", text, level=LEVEL_CRITICAL, duration=6)
 
-    # ---------- actions ----------
-
-    def refresh_layout_items(self):
-        """Refresh the items of the selected layouts.
-
-        Depending on the checkboxes, refreshes the map items, all other items
-        (legends, labels, scale bars, tables, ...) or both, using
-        ``publisher.refresh_layout``. A summary, including any errors, is shown
-        in the status line.
-        """
-        names = self.layout_list.selected_names()
-        if not names:
-            self.status.setText(MSG_SELECT_LAYOUT)
-            return
-
-        manager = QgsProject.instance().layoutManager()
-        maps_checked = self.chk_refresh_maps.isChecked()
-        others_checked = self.chk_refresh_other.isChecked()
-        n_layouts = 0
-        n_maps = 0
-        n_others = 0
-        errors = []
-
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            for name in names:
-                lyt = manager.layoutByName(name)
-                if lyt is None:
-                    errors.append(ERROR_NOT_FOUND.format(name=name))
-                    continue
-                try:
-                    layout_maps, layout_others = refresh_layout(lyt, maps_checked, others_checked)
-                    n_maps += layout_maps
-                    n_others += layout_others
-                    n_layouts += 1
-                except Exception as e:
-                    # Report the failure but keep going with the other layouts
-                    errors.append(f"'{name}': {e}")
-                QApplication.processEvents()
-        finally:
-            # Always restore the cursor, even if something unexpected fails
-            QApplication.restoreOverrideCursor()
-
-        msg_parts = []
-        if maps_checked:
-            msg_parts.append(MSG_REFRESHED_MAPS.format(n_maps=n_maps))
-        if others_checked:
-            msg_parts.append(MSG_REFRESHED_OTHERS.format(n_others=n_others))
-        msg = MSG_REFRESHED.format(
-            items=MSG_REFRESHED_SEPARATOR.join(msg_parts), n_layouts=n_layouts
-        )
-        if errors:
-            msg += "\n" + MSG_ERRORS.format(errors="; ".join(errors))
-        self.status.setText(msg)
+    # ---------- publish layouts ----------
 
     def publish_layouts(self):
         """Export the selected layouts to the export folder in the selected format.

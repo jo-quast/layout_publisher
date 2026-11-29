@@ -57,7 +57,7 @@ class LayoutList(QWidget):
         box_layout = QVBoxLayout(self)
         box_layout.setContentsMargins(0, 0, 0, 0)
 
-        # Multi-selection list; shared by the Refresh and Publish actions
+        # Multi-selection list; the panel's actions work on the selected layouts
         self.list_widget = QListWidget()
         self.list_widget.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         box_layout.addWidget(self.list_widget)

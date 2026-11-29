@@ -1,6 +1,7 @@
-"""Tests for the panel itself (``LayoutPublisherPanel``), apart from Refresh and Publish.
+"""Tests for the panel itself (``LayoutPublisherPanel``), apart from its actions.
 
-Those are tested in ``test_panel_refresh.py`` and ``test_panel_publish.py``.
+Publishing is tested in ``test_panel_publish.py``, the toolbar buttons in their own
+``test_panel_*`` modules.
 """
 
 from helpers import shown_message

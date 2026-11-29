@@ -1,11 +1,11 @@
 [general]
 name=Layout Publisher
 qgisMinimumVersion=3.30
-description=Dockable panel to refresh and publish (PDF/PNG/SVG) print layouts
+description=Dockable panel to publish (PDF/PNG/SVG) print layouts
 author=Jonathan Quast
 email=jonathan.quast@gmail.com
-about=Dockable panel that lists all print layouts of the current project. Select one or more layouts to refresh their items or publish them as PDF, PNG or SVG to a preset export location.
-tags=layout,print layout,maps,refresh,export,pdf,png,svg,publish
+about=Dockable panel that lists all print layouts of the current project. Select one or more layouts to publish them as PDF, PNG or SVG to a preset export location, up to date with the current state of the project.
+tags=layout,print layout,maps,export,pdf,png,svg,publish
 experimental=False
 deprecated=False
 icon=icon.png
@@ -21,6 +21,8 @@ changelog=1.2.0
     - Rename the selected layout with a button in the toolbar, in the same dialog as New layout,
       which checks the name while typing
     - Delete the selected layouts with a button in the toolbar, after a confirmation
+    - The Refresh section is gone: published layouts always show the current state of the
+      project (maps, legends, labels, tables and pictures), without refreshing them first
     1.1.0
     - Rename the selected layout directly from the panel
     - Double-click a layout in the list to open it in the layout designer

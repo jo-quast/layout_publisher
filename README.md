@@ -1,11 +1,10 @@
 # layout_publisher
-QGIS plugin that lets the user refresh and publish multiple print layouts at once.
+QGIS plugin that lets the user publish multiple print layouts at once.
 
-Instead of opening each print layout, refreshing its maps and exporting it by
-hand, Layout Publisher adds a dockable panel to the QGIS main window. It lists
-all print layouts of the current project. You pick the ones you want, then
-refresh their maps or export them as PDF, PNG or SVG into a folder of your
-choice.
+Instead of opening each print layout and exporting it by hand, Layout Publisher
+adds a dockable panel to the QGIS main window. It lists all print layouts of the
+current project. You pick the ones you want and export them as PDF, PNG or SVG
+into a folder of your choice, up to date with the current state of the project.
 
 <img src="docs/panel.png" alt="Layout Publisher panel" width="320">
 </br>
@@ -28,9 +27,9 @@ choice.
   with the same name dialog
 - **Delete:** the last button deletes the selected layouts, after a
   confirmation that lists them
-- **Refresh:** refresh the map items, the other items (legends, labels, scale
-  bars, tables, ...) or both in the selected layouts
-- **Publish:** export the selected layouts as **PDF**, **PNG** or **SVG**
+- **Publish:** export the selected layouts as **PDF**, **PNG** or **SVG**, with
+  maps, legends, labels, tables and pictures showing the current state of the
+  project, without refreshing them first
 - A default **export location** that is remembered between sessions
 - A progress window while publishing, with a green check next to every
   layout that was exported and a red cross (with the error as tooltip) for any
@@ -87,20 +86,6 @@ load as a plugin, and it would include all of those files.
    Select one or more layouts in the list (Ctrl/Cmd-click or Shift-click, or
    use **All**).
 
-### Refreshing layouts
-
-3. Choose what to refresh: **Maps**, **Other items** (legends, labels, scale
-   bars, tables, ...) or both. Refreshing maps can take a while for large
-   layouts; the other items are quick. The **Refresh** button is only enabled
-   when at least one option is ticked.
-4. Click **Refresh**. A summary appears below the panel, for example
-   *"Refreshed 6 map(s) and 14 other item(s) in 3 layout(s)."*
-
-"Refresh" re-renders the items with the current state of the project, for
-example after you changed layer styles, data or a map theme: a map that follows
-a map theme shows the theme’s current layers. It does not change any item’s
-settings, such as a map’s extent, scale, locked layers or the theme it follows.
-
 ### Publishing layouts
 
 3. Choose the export format, **PDF**, **PNG** or **SVG**.
@@ -115,6 +100,15 @@ layouts are skipped and marked with a grey dash.
 
 Files are named after the layout, for example `Site plan.pdf`. Characters that
 aren't allowed in file names (`\ / : * ? " < > |`) are replaced with `_`.
+
+Published layouts always show the current state of the project, so there is
+nothing to refresh first: changed layer styles and data (also data changed by
+other programs), renamed or added layers in legends, label expressions,
+attribute tables, settings defined by expressions (for example a color taken
+from a project variable) and pictures whose file was replaced. Item settings stay as
+set up in the layout designer, such as a map's extent, scale, locked layers or
+the map theme it follows (a map that follows a theme shows the theme's current
+layers).
 
 ## Known limitations
 
@@ -142,9 +136,13 @@ The plugin does only what is listed above. Please be aware of the following:
   main thread, so QGIS can briefly seem unresponsive while a large layout is
   rendered. The progress window only updates between layouts, and a click on
   Stop ends the export only after the current layout has finished.
-- **Refresh doesn’t change map settings.** Maps are redrawn as they are set up
-  in the layout designer. Their extent isn’t synced with the main map canvas,
-  and their scale, locked layers and followed theme stay as they are.
+- **Map settings aren't changed.** Maps are exported as they are set up in the
+  layout designer. Their extent isn't synced with the main map canvas, and
+  their scale, locked layers and followed theme stay as they are.
+- **Replaced pictures can take up to 30 seconds to show.** QGIS checks whether
+  an image file has changed at most every 30 seconds, so a picture replaced
+  just before publishing may still be exported in its old version. Publishing
+  again a little later exports the new one.
 - **Print layouts only.** QGIS *reports* are not supported. If your project
   contains reports they may appear in the list and will give an error when
   used.

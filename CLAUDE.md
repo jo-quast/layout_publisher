@@ -6,9 +6,9 @@ repository. Personal preferences go in `CLAUDE.local.md` (gitignored).
 ## Project
 
 Layout Publisher is a QGIS plugin (QGIS >= 3.30, Python, no extra packages) that adds a dockable
-panel listing the current project's print layouts, so several can be refreshed, renamed, or
-exported (PDF/PNG/SVG) at once. The repo root *is* the plugin folder; QGIS loads it as the package
-`layout_publisher`.
+panel listing the current project's print layouts, so they can be managed (open, create,
+duplicate, rename, delete) and several exported (PDF/PNG/SVG) at once. The repo root *is* the
+plugin folder; QGIS loads it as the package `layout_publisher`.
 
 ## Commands
 
@@ -67,15 +67,21 @@ Root:
 `core/`:
 
 - `publisher.py`: work on one layout without UI: `create_layout`, `duplicate_layout`,
-  `refresh_layout`, `export_path`, `export_layout`.
-  Tests that fake the export patch `layout_publisher.ui.panel.export_layout` (where it's used).
+  `export_path`, `export_layout`.
+  - `export_layout` first calls `layout.refresh()` (all items, including maps; costs a few
+    ms), so data-defined settings are re-evaluated and pictures show replaced files (after
+    QGIS's image cache notices, up to 30 s); QGIS keeps maps, legends, labels and tables
+    current on export itself. `tests/test_publisher_export_up_to_date.py` checks the exported
+    result per item kind, not how it is achieved.
+  - Tests that fake the export patch `layout_publisher.ui.panel.export_layout` (where it's
+    used).
 - `export_format.py`: the `ExportFormat` enum (value = shown/saved name, `extension` property).
 
 `ui/`:
 
 - `panel.py`: `LayoutPublisherPanel` (a `QDockWidget`; QGIS calls dock widgets "panels") puts
   the parts together and carries out the actions on the layouts (open, create, duplicate,
-  rename, delete, refresh, publish). Its object name stays `"LayoutPublisherDock"`: QGIS saves
+  rename, delete, publish). Its object name stays `"LayoutPublisherDock"`: QGIS saves
   the panel's position under it.
   - `__init__` only outlines the panel; the groups are built in `_build_*` methods. Create the
     `LayoutList` before the selection row (the row connects to its `list_widget`).
