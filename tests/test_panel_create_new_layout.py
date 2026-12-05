@@ -1,0 +1,60 @@
+"""Tests for creating a layout with the panel's New layout button.
+
+The fixtures are in ``conftest.py``. The name dialog itself, and creating a layout
+without the panel, are tested in their own modules.
+"""
+
+from helpers import listed_layouts
+from layout_publisher.ui.panel import MSG_CREATED
+
+
+# ---------- creating a layout ----------
+
+
+def test_new_layout_creates_and_opens_layout(panel, project, answer_name_dialog, opened_layouts):
+    """OK with a name adds an empty layout with that name and opens it in the designer."""
+    answer_name_dialog("Site plan")
+
+    panel.new_layout()
+
+    layout = project.layoutManager().layoutByName("Site plan")
+    assert layout is not None
+    assert layout.pageCollection().pageCount() == 1  # empty, with the default page
+    assert opened_layouts == ["Site plan"]
+    assert listed_layouts(panel) == ["Site plan"]
+    assert panel.layout_list.selected_names() == ["Site plan"]
+    assert panel.status.label.text() == MSG_CREATED.format(name="Site plan")
+    assert project.isDirty()
+
+
+def test_new_layout_without_name_generates_one(panel, project, answer_name_dialog, opened_layouts):
+    """OK with an empty name creates a layout with a generated name, like QGIS does."""
+    answer_name_dialog("")
+
+    panel.new_layout()
+
+    assert [lyt.name() for lyt in project.layoutManager().layouts()] == ["Layout 1"]
+    assert opened_layouts == ["Layout 1"]
+
+
+def test_new_layout_cancelled(panel, project, answer_name_dialog, opened_layouts):
+    """Cancel creates and opens nothing."""
+    answer_name_dialog(None)
+
+    panel.new_layout()
+
+    assert project.layoutManager().layouts() == []
+    assert opened_layouts == []
+
+
+def test_new_layout_existing_name_not_accepted(
+    panel, project, add_layout, answer_name_dialog, opened_layouts
+):
+    """The name of an existing layout disables OK, so no second layout is created."""
+    add_layout("Site plan")
+    answer_name_dialog("Site plan")
+
+    panel.new_layout()
+
+    assert len(project.layoutManager().layouts()) == 1
+    assert opened_layouts == []

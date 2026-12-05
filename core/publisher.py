@@ -1,63 +1,19 @@
-"""Refreshing and exporting single layouts, without any user interface.
+"""Publishing single layouts: exporting them as files, without any user interface.
 
-The panel decides which layouts to process and reports the results; the functions
+The panel decides which layouts to publish and reports the results; the functions
 here do the work for one layout at a time. They can be tested without creating
-the panel.
+the panel. Creating, renaming and deleting layouts isn't done here.
 """
 
 import os
 import re
 
-from qgis.core import (
-    QgsLayoutExporter,
-    QgsLayoutFrame,
-    QgsLayoutItem,
-    QgsLayoutItemMap,
-    QgsLayoutItemPage,
-)
+from qgis.core import QgsLayoutExporter
 
 from .export_format import ExportFormat
 
 # Characters that are not allowed in file names on Windows (the strictest system)
 UNSAFE_FILENAME_CHARS = r'[\\/:*?"<>|]'
-
-
-def refresh_layout(layout, maps, others):
-    """Refresh the map items, the other items or both in a layout.
-
-    Pages and the frames of tables/HTML items are skipped; tables and HTML items
-    are refreshed once via ``multiFrames()`` instead.
-
-    Args:
-        layout (QgsPrintLayout): The layout to refresh.
-        maps (bool): Whether to refresh the map items.
-        others (bool): Whether to refresh all other items (legends, labels,
-            scale bars, tables, ...).
-
-    Returns:
-        tuple[int, int]: The number of refreshed map items and other items.
-    """
-    n_maps = 0
-    n_others = 0
-    for item in layout.items():
-        # Skip Qt helper graphics, pages and table/HTML frames (tables are refreshed
-        # via multiFrames)
-        if not isinstance(item, QgsLayoutItem) or isinstance(
-            item, (QgsLayoutItemPage, QgsLayoutFrame)
-        ):
-            continue
-        if isinstance(item, QgsLayoutItemMap):
-            if maps:
-                item.refresh()
-                n_maps += 1
-        elif others:
-            item.refresh()
-            n_others += 1
-    if others:
-        for item in layout.multiFrames():
-            item.refresh()
-            n_others += 1
-    return n_maps, n_others
 
 
 def export_path(export_dir, name, fmt):
@@ -79,7 +35,13 @@ def export_path(export_dir, name, fmt):
 
 
 def export_layout(layout, path, fmt):
-    """Export a layout to the given path in the given format.
+    """Export a layout to the given path in the given format, up to date with the project.
+
+    The layout is refreshed first, like Refresh view in the layout designer. Maps, legends,
+    labels and tables show the current state on export anyway, but data-defined settings
+    (set by expressions, e.g. a color from a project variable) are only re-evaluated by a
+    refresh, and pictures only reload a replaced image file then (once QGIS's image cache
+    notices the change, after up to 30 seconds). The refresh itself is quick, also for maps.
 
     Args:
         layout (QgsLayout): The layout to export.
@@ -92,6 +54,7 @@ def export_layout(layout, path, fmt):
     Raises:
         ValueError: If the format is unsupported.
     """
+    layout.refresh()  # all items, including maps; see the docstring for why
     exporter = QgsLayoutExporter(layout)
     if fmt == ExportFormat.PDF:
         return exporter.exportToPdf(path, QgsLayoutExporter.PdfExportSettings())

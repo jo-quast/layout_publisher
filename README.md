@@ -1,11 +1,12 @@
 # layout_publisher
-QGIS plugin that lets the user refresh and publish multiple print layouts at once.
+QGIS plugin that lets the user manage print layouts and publish several at once.
 
-Instead of opening each print layout, refreshing its maps and exporting it by
-hand, Layout Publisher adds a dockable panel to the QGIS main window. It lists
-all print layouts of the current project. You pick the ones you want, then
-refresh their maps or export them as PDF, PNG or SVG into a folder of your
-choice.
+Instead of opening each print layout and exporting it by hand, Layout Publisher
+adds a dockable panel to the QGIS main window. It lists all print layouts of the
+current project. You pick the ones you want and export them as PDF, PNG or SVG
+into a folder of your choice, up to date with the current state of the project.
+The panel also manages your layouts: open, create, duplicate, rename and delete
+them with the toolbar above the list or its right-click menu.
 
 <img src="docs/panel.png" alt="Layout Publisher panel" width="320">
 </br>
@@ -15,14 +16,26 @@ choice.
 
 - Dockable panel listing all print layouts of the current project, kept in sync
   when layouts are added, renamed or removed, or another project is opened
+- An icon next to each entry shows whether it is a print layout or a report
 - Multi-selection, plus **All** / **None** buttons
 - A message in place of the list when there are no layouts, or no project is
   open
-- Double-click a layout to open it in the layout designer
-- **Rename:** change the name of the selected layout directly from the panel
-- **Refresh:** refresh the map items, the other items (legends, labels, scale
-  bars, tables, ...) or both in the selected layouts
-- **Publish:** export the selected layouts as **PDF**, **PNG** or **SVG**
+- **Open:** open the selected layout in the layout designer with the first
+  button above the list, or double-click it
+- **New layout:** the button next to it creates an empty print layout (with
+  the same dialog as QGIS's Layout Manager) and opens it in the layout designer
+- **Duplicate:** the button next to it copies the selected layout, with all its
+  items, under a new name and opens the copy in the layout designer
+- **Rename:** the button next to it changes the name of the selected layout,
+  with the same name dialog
+- **Delete:** the last button deletes the selected layouts, after a
+  confirmation that lists them
+- Open, Duplicate, Rename and Delete are also in the menu when you right-click
+  the list. They are greyed out when they don't fit the selection: all but
+  Delete need exactly one selected layout
+- **Publish:** export the selected layouts as **PDF**, **PNG** or **SVG**, with
+  maps, legends, labels, tables and pictures showing the current state of the
+  project, without refreshing them first
 - A default **export location** that is remembered between sessions
 - A progress window while publishing, with a green check next to every
   layout that was exported and a red cross (with the error as tooltip) for any
@@ -32,7 +45,7 @@ choice.
 
 ## Requirements
 
-- QGIS 3.30 or newer
+- QGIS 3.30 or newer, including QGIS 4 (Qt6)
 - No additional Python packages
 
 ## Installation
@@ -66,23 +79,22 @@ load as a plugin, and it would include all of those files.
 
 1. Open the panel with the Layout Publisher button in the toolbar, or via
    **Plugins → Layout Publisher**. Use the same button to hide it again.
-2. Double-click a layout in the list to open it in the layout designer.
+2. To open a layout in the layout designer, double-click it in the list, or
+   select it and click the Open button, the first button above the list.
+   To create a layout, click the New Print Layout button above the list (it
+   has the same icon as in QGIS), enter a name (or leave it empty for a
+   generated one) and click **OK**. The new, empty layout opens in the layout
+   designer.
+   To copy a layout, select it and click the Duplicate Layout button next to
+   it; the name is prefilled with "*layout name* copy".
+   To rename a layout, select it, click the Rename button, change the name and
+   click **OK**. Layout names must be unique, as everywhere in QGIS.
+   To delete layouts, select them and click the Delete button, the last button
+   above the list, then confirm with **Yes**.
+   All of these except creating a layout are also in the menu when you
+   right-click a layout in the list.
    Select one or more layouts in the list (Ctrl/Cmd-click or Shift-click, or
    use **All**).
-
-### Refreshing layouts
-
-3. Choose what to refresh: **Maps**, **Other items** (legends, labels, scale
-   bars, tables, ...) or both. Refreshing maps can take a while for large
-   layouts; the other items are quick. The **Refresh** button is only enabled
-   when at least one option is ticked.
-4. Click **Refresh**. A summary appears below the panel, for example
-   *"Refreshed 6 map(s) and 14 other item(s) in 3 layout(s)."*
-
-"Refresh" re-renders the items with the current state of the project, for
-example after you changed layer styles, data or a map theme: a map that follows
-a map theme shows the theme’s current layers. It does not change any item’s
-settings, such as a map’s extent, scale, locked layers or the theme it follows.
 
 ### Publishing layouts
 
@@ -98,6 +110,15 @@ layouts are skipped and marked with a grey dash.
 
 Files are named after the layout, for example `Site plan.pdf`. Characters that
 aren't allowed in file names (`\ / : * ? " < > |`) are replaced with `_`.
+
+Published layouts always show the current state of the project, so there is
+nothing to refresh first: changed layer styles and data (also data changed by
+other programs), renamed or added layers in legends, label expressions,
+attribute tables, settings defined by expressions (for example a color taken
+from a project variable) and pictures whose file was replaced. Item settings stay as
+set up in the layout designer, such as a map's extent, scale, locked layers or
+the map theme it follows (a map that follows a theme shows the theme's current
+layers).
 
 ## Known limitations
 
@@ -125,19 +146,23 @@ The plugin does only what is listed above. Please be aware of the following:
   main thread, so QGIS can briefly seem unresponsive while a large layout is
   rendered. The progress window only updates between layouts, and a click on
   Stop ends the export only after the current layout has finished.
-- **Refresh doesn’t change map settings.** Maps are redrawn as they are set up
-  in the layout designer. Their extent isn’t synced with the main map canvas,
-  and their scale, locked layers and followed theme stay as they are.
-- **Print layouts only.** QGIS *reports* are not supported. If your project
-  contains reports they may appear in the list and will give an error when
-  used.
+- **Map settings aren't changed.** Maps are exported as they are set up in the
+  layout designer. Their extent isn't synced with the main map canvas, and
+  their scale, locked layers and followed theme stay as they are.
+- **Replaced pictures can take up to 30 seconds to show.** QGIS checks whether
+  an image file has changed at most every 30 seconds, so a picture replaced
+  just before publishing may still be exported in its old version. Publishing
+  again a little later exports the new one.
+- **Reports can't be published.** QGIS *reports* appear in the list with their
+  own icon and can be opened, duplicated, renamed and deleted like print
+  layouts, but publishing one fails: the progress window marks it with a red
+  cross and a technical error message.
 - **One export location for all projects.** The folder and format are stored
   in your QGIS profile, not in the project.
 - **Exports aren't verified.** A layout is shown as successful when QGIS
   reports success. The plugin does not inspect the written file.
-- **Limited testing.** The plugin was developed and tested on macOS. It hasn't
-  been tested on Windows or Linux, or on QGIS 4 (Qt6), so Qt6 support is not
-  declared yet.
+- **Limited testing.** The plugin was developed and tested on macOS, with
+  QGIS 3 and QGIS 4.2.3. It hasn't been tested on Windows or Linux.
 - The interface is in **English only**.
 
 ## Possible future features
@@ -155,7 +180,7 @@ These are ideas, not promises, and they are in no particular order:
 - Store the export location per project
 - Set up a folder structure for exported layouts
 - Support for QGIS reports
-- Qt6 / QGIS 4 compatibility and testing on Windows and Linux
+- Testing on Windows and Linux
 - i18n Translations
 - Rename several layouts at once (for example with a prefix/suffix or find/replace)
 
@@ -190,10 +215,11 @@ Then run the tests from the repository folder:
 /Applications/QGIS.app/Contents/MacOS/python -m pytest
 ```
 
-These paths are for macOS. On Windows and Linux, use the Python that comes
-with your QGIS installation instead (on Windows, for example, from the
-OSGeo4W Shell). The tests run QGIS without a window, so QGIS doesn't need to
-be open. The repository folder must be named `layout_publisher`, because the
+To test with QGIS 4, run the same commands with the Python of your QGIS 4
+installation. These paths are for macOS. On Windows and Linux, use the Python
+that comes with your QGIS installation instead (on Windows, for example, from
+the OSGeo4W Shell). The tests run QGIS without a window, so QGIS doesn't need
+to be open. The repository folder must be named `layout_publisher`, because the
 tests import the plugin under that name.
 
 ## Development

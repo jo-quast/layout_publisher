@@ -1,19 +1,35 @@
 [general]
 name=Layout Publisher
 qgisMinimumVersion=3.30
-description=Dockable panel to refresh and publish (PDF/PNG/SVG) print layouts
+qgisMaximumVersion=4.99
+supportsQt6=True
+description=Dockable panel to manage print layouts and publish several at once (PDF/PNG/SVG)
 author=Jonathan Quast
 email=jonathan.quast@gmail.com
-about=Dockable panel that lists all print layouts of the current project. Select one or more layouts to refresh their items or publish them as PDF, PNG or SVG to a preset export location.
-tags=layout,print layout,maps,refresh,export,pdf,png,svg,publish
+about=Dockable panel that lists all print layouts of the current project. Open, create, duplicate, rename and delete layouts with the toolbar above the list or its right-click menu. Select one or more layouts to publish them as PDF, PNG or SVG to a preset export location, up to date with the current state of the project.
+tags=layout,print layout,maps,export,pdf,png,svg,publish
 experimental=False
 deprecated=False
 icon=icon.png
 homepage=https://github.com/jo-quast/layout_publisher
 repository=https://github.com/jo-quast/layout_publisher
 tracker=https://github.com/jo-quast/layout_publisher/issues
-version=1.1.0
-changelog=1.1.0
+version=1.2.0
+changelog=1.2.0
+    - Supports QGIS 4 (Qt6)
+    - A new layout toolbar above the layout list offers quick layout management options
+    - Open a single selected layout with a button in the layout toolbar
+    - Create a new print layout with a button in the layout toolbar
+    - Duplicate a single selected layout with a button in the toolbar
+    - Rename the selected layout with a button in the toolbar, in the same dialog as New layout,
+      which checks the name while typing
+    - Delete the selected layouts with a button in the toolbar, after a confirmation
+    - Right-click the layout list for Open, Duplicate, Rename and Delete; actions that
+      don't fit the selection are greyed out, in the menu and in the toolbar
+    - Icons in the layout list show whether an entry is a print layout or a report
+    - The Refresh section is gone: published layouts always show the current state of the
+      project (maps, legends, labels, tables and pictures), without refreshing them first
+    1.1.0
     - Rename the selected layout directly from the panel
     - Double-click a layout in the list to open it in the layout designer
     - Show a message in the panel when there are no layouts to list

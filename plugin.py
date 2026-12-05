@@ -9,7 +9,7 @@ import os
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 
-from .panel import LayoutPublisherPanel
+from .ui.panel import LayoutPublisherPanel
 
 
 class LayoutPublisherPlugin:

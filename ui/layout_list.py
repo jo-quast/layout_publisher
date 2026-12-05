@@ -1,7 +1,7 @@
 """The list of the project's print layouts at the top of the Layout Publisher panel."""
 
 from qgis.core import QgsProject
-from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtCore import QItemSelectionModel, Qt, pyqtSignal, QSize
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QLabel,
@@ -35,7 +35,7 @@ def project_in_use(qgs_project):
 
 
 class LayoutList(QWidget):
-    """A hint, the list of the project's layouts, and a message shown instead if there are none.
+    """The list of the project's layouts, and a message shown instead if there are none.
 
     The list stays in sync with the project: it is refreshed whenever layouts are
     added, removed or renamed, or another project is opened. It holds only the
@@ -57,14 +57,11 @@ class LayoutList(QWidget):
         box_layout = QVBoxLayout(self)
         box_layout.setContentsMargins(0, 0, 0, 0)
 
-        self.hint_label = QLabel("Select layouts (double-click to open layout designer):")
-        self.hint_label.setWordWrap(True)
-        box_layout.addWidget(self.hint_label)
-
-        # Multi-selection list; shared by the Refresh and Publish actions
+        # Multi-selection list; the panel's actions work on the selected layouts
         self.list_widget = QListWidget()
+        size = self.list_widget.fontMetrics().height()
+        self.list_widget.setIconSize(QSize(size, size))
         self.list_widget.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.list_widget.setToolTip("Double-click a layout to open it in the layout designer")
         box_layout.addWidget(self.list_widget)
 
         # Shown instead of the list when there are no layouts to list
@@ -133,7 +130,7 @@ class LayoutList(QWidget):
         project = QgsProject.instance()
         layouts = project.layoutManager().layouts()
         for lyt in sorted(layouts, key=lambda lay: lay.name().lower()):
-            item = QListWidgetItem(lyt.name())
+            item = QListWidgetItem(lyt.icon(), lyt.name())
             self.list_widget.addItem(item)
             if lyt.name() in previously_selected:
                 item.setSelected(True)
@@ -164,7 +161,6 @@ class LayoutList(QWidget):
         self.empty_label.setText(text)
         self.empty_label.setVisible(bool(text))
         self.list_widget.setVisible(not text)
-        self.hint_label.setVisible(not text)
 
     # ---------- selection ----------
 
@@ -177,7 +173,9 @@ class LayoutList(QWidget):
         return [item.text() for item in self.list_widget.selectedItems()]
 
     def select_layout(self, name):
-        """Select and scroll to the entry with the given layout name.
+        """Select only the entry with the given layout name, and scroll to it.
+
+        Any other selected entries are deselected.
 
         Args:
             name (str): Name of the layout to select. Does nothing if no
@@ -186,6 +184,8 @@ class LayoutList(QWidget):
         for i in range(self.list_widget.count()):
             item = self.list_widget.item(i)
             if item.text() == name:
-                self.list_widget.setCurrentItem(item)
+                self.list_widget.setCurrentItem(
+                    item, QItemSelectionModel.SelectionFlag.ClearAndSelect
+                )
                 self.list_widget.scrollToItem(item)
                 break

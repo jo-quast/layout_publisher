@@ -1,11 +1,12 @@
-"""Tests for exporting a single layout with ``publisher.export_layout``, in every format.
+"""Tests for exporting a single layout without the panel, in every format.
 
-Unlike the tests in ``test_panel_publish.py``, these run the real QGIS export and write
-files, into pytest's temporary folder ``tmp_path``.
+Unlike the panel's publishing tests, these run the real QGIS export and write files,
+into pytest's temporary folder ``tmp_path``. That exported layouts show the current
+state of the project is tested in a module of its own.
 """
 
-from layout_publisher.export_format import ExportFormat
-from layout_publisher.publisher import export_layout
+from layout_publisher.core.export_format import ExportFormat
+from layout_publisher.core.publisher import export_layout
 from qgis.core import QgsLayoutExporter
 
 

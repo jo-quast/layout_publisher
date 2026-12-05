@@ -176,7 +176,7 @@ class PublishProgressDialog(QDialog):
         """Ask the export to stop after the current layout.
 
         Connected to the Stop button, and called by ``reject()`` for Esc and
-        the window's close button. Sets ``stop_requested``, which the export loop
+        the window's close button. Sets the stop flag, which the export loop
         checks before each layout, and disables the button so it can't be
         clicked twice.
         """
