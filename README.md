@@ -1,10 +1,12 @@
 # layout_publisher
-QGIS plugin that lets the user publish multiple print layouts at once.
+QGIS plugin that lets the user manage print layouts and publish several at once.
 
 Instead of opening each print layout and exporting it by hand, Layout Publisher
 adds a dockable panel to the QGIS main window. It lists all print layouts of the
 current project. You pick the ones you want and export them as PDF, PNG or SVG
 into a folder of your choice, up to date with the current state of the project.
+The panel also manages your layouts: open, create, duplicate, rename and delete
+them with the toolbar above the list or its right-click menu.
 
 <img src="docs/panel.png" alt="Layout Publisher panel" width="320">
 </br>
@@ -151,9 +153,10 @@ The plugin does only what is listed above. Please be aware of the following:
   an image file has changed at most every 30 seconds, so a picture replaced
   just before publishing may still be exported in its old version. Publishing
   again a little later exports the new one.
-- **Print layouts only.** QGIS *reports* are not supported. If your project
-  contains reports they may appear in the list and will give an error when
-  used.
+- **Reports can't be published.** QGIS *reports* appear in the list with their
+  own icon and can be opened, duplicated, renamed and deleted like print
+  layouts, but publishing one fails: the progress window marks it with a red
+  cross and a technical error message.
 - **One export location for all projects.** The folder and format are stored
   in your QGIS profile, not in the project.
 - **Exports aren't verified.** A layout is shown as successful when QGIS
