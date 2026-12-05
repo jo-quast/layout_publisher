@@ -1,6 +1,8 @@
 [general]
 name=Layout Publisher
 qgisMinimumVersion=3.30
+qgisMaximumVersion=4.99
+supportsQt6=True
 description=Dockable panel to publish (PDF/PNG/SVG) print layouts
 author=Jonathan Quast
 email=jonathan.quast@gmail.com
@@ -14,6 +16,7 @@ repository=https://github.com/jo-quast/layout_publisher
 tracker=https://github.com/jo-quast/layout_publisher/issues
 version=1.2.0
 changelog=1.2.0
+    - Supports QGIS 4 (Qt6)
     - A new layout toolbar above the layout list offers quick layout management options
     - Open a single selected layout with a button in the layout toolbar
     - Create a new print layout with a button in the layout toolbar
@@ -23,6 +26,7 @@ changelog=1.2.0
     - Delete the selected layouts with a button in the toolbar, after a confirmation
     - Right-click the layout list for Open, Duplicate, Rename and Delete; actions that
       don't fit the selection are greyed out, in the menu and in the toolbar
+    - Icons in the layout list show whether an entry is a print layout or a report
     - The Refresh section is gone: published layouts always show the current state of the
       project (maps, legends, labels, tables and pictures), without refreshing them first
     1.1.0

@@ -5,10 +5,10 @@ repository. Personal preferences go in `CLAUDE.local.md` (gitignored).
 
 ## Project
 
-Layout Publisher is a QGIS plugin (QGIS >= 3.30, Python, no extra packages) that adds a dockable
-panel listing the current project's print layouts, so they can be managed (open, create,
-duplicate, rename, delete) and several exported (PDF/PNG/SVG) at once. The repo root *is* the
-plugin folder; QGIS loads it as the package `layout_publisher`.
+Layout Publisher is a QGIS plugin (QGIS 3.30 and newer, including QGIS 4 with Qt6; Python, no
+extra packages) that adds a dockable panel listing the current project's print layouts, so they
+can be managed (open, create, duplicate, rename, delete) and several exported (PDF/PNG/SVG) at
+once. The repo root *is* the plugin folder; QGIS loads it as the package `layout_publisher`.
 
 ## Commands
 
@@ -25,6 +25,9 @@ and Linux use the Python that comes with the QGIS installation:
 /Applications/QGIS.app/Contents/MacOS/python -m pytest tests/test_publisher.py::test_export_pdf
 ```
 
+The suite runs unchanged on QGIS 3 (Qt5) and QGIS 4 (Qt6); run it with each QGIS's Python when a
+change touches Qt or QGIS APIs. Where a QGIS 4 install is on this machine is in `CLAUDE.local.md`.
+
 - `tests/conftest.py` has the fixtures `project` (fresh project per test), `panel` (the panel,
   disconnected afterwards) and `add_layout(name)`; `tests/helpers.py` reads the panel state.
 - Imports work as `layout_publisher.…` because `pythonpath = [".."]`: this relies on the repo
@@ -35,7 +38,9 @@ Linting: Ruff (line length 100) and Pylint, configured in `pyproject.toml`. Pyli
 `ignored-modules` for `qgis`/`PyQt5`; `extension-pkg-allow-list` made it hang in VS Code.
 
 UI behaviour still needs a manual check in QGIS, e.g. with the repo symlinked into the QGIS
-profile's plugin folder and reloaded with Plugin Reloader.
+profile's plugin folder and reloaded with Plugin Reloader. QGIS 3 and QGIS 4 have separate
+profiles (`QGIS3/` and `QGIS4/` folders), each with its own plugin folder. Check icons by eye:
+`QgsApplication.getThemeIcon()` returns an empty icon for an unknown name, which tests don't catch.
 
 Packaging (the ZIP must contain a single top-level `layout_publisher/` folder):
 
@@ -135,12 +140,20 @@ Root:
 - Docstrings describe behaviour; mention the plugin's own functions, classes, constants and
   test modules by name only where unavoidable (e.g. a class's own attributes), so renames
   don't leave them outdated. Names of QGIS/Qt APIs are fine.
-- Import Qt via `qgis.PyQt`, and use fully qualified enums (e.g. `Qt.AlignmentFlag.AlignTop`,
-  `QgsLayoutExporter.ExportResult.Success`) to stay compatible with a future Qt6/QGIS 4 port.
+- The same code runs on QGIS 3 (Qt5) and QGIS 4 (Qt6). Import Qt via `qgis.PyQt` (it maps to
+  PyQt5 or PyQt6, and still offers `QAction` in `QtWidgets` under Qt6), use fully qualified
+  enums (e.g. `Qt.AlignmentFlag.AlignTop`, `QgsLayoutExporter.ExportResult.Success`) and
+  `exec()`, not `exec_()`. Avoid QGIS APIs that only exist in one of the two; an API deprecated
+  in QGIS 4 may stay in use while its replacement is missing in QGIS 3.30.
 - UI text is English only.
 
 ## Releases
 
-On a version change, update `version=` and the `changelog=` entry in `metadata.txt`. When behaviour
-changes, keep the README's "Features", "Known limitations" and "Possible future features" sections
-in sync, since they document exactly what the plugin does and doesn't do.
+On a version change, update `version=` and the `changelog=` entry in `metadata.txt`.
+`qgisMaximumVersion=4.99` there means all of QGIS 4: the PyQGIS API stays stable within a major
+version, so it's set per major version, not to the latest release (without it, QGIS assumes the
+minimum's major version + `.99`, which would exclude QGIS 4). `supportsQt6=True` marks the plugin
+as Qt6-ready on plugins.qgis.org.
+
+When behaviour changes, keep the README's "Features", "Known limitations" and "Possible future
+features" sections in sync, since they document exactly what the plugin does and doesn't do.

@@ -14,6 +14,7 @@ into a folder of your choice, up to date with the current state of the project.
 
 - Dockable panel listing all print layouts of the current project, kept in sync
   when layouts are added, renamed or removed, or another project is opened
+- An icon next to each entry shows whether it is a print layout or a report
 - Multi-selection, plus **All** / **None** buttons
 - A message in place of the list when there are no layouts, or no project is
   open
@@ -42,7 +43,7 @@ into a folder of your choice, up to date with the current state of the project.
 
 ## Requirements
 
-- QGIS 3.30 or newer
+- QGIS 3.30 or newer, including QGIS 4 (Qt6)
 - No additional Python packages
 
 ## Installation
@@ -157,9 +158,8 @@ The plugin does only what is listed above. Please be aware of the following:
   in your QGIS profile, not in the project.
 - **Exports aren't verified.** A layout is shown as successful when QGIS
   reports success. The plugin does not inspect the written file.
-- **Limited testing.** The plugin was developed and tested on macOS. It hasn't
-  been tested on Windows or Linux, or on QGIS 4 (Qt6), so Qt6 support is not
-  declared yet.
+- **Limited testing.** The plugin was developed and tested on macOS, with
+  QGIS 3 and QGIS 4.2.3. It hasn't been tested on Windows or Linux.
 - The interface is in **English only**.
 
 ## Possible future features
@@ -177,7 +177,7 @@ These are ideas, not promises, and they are in no particular order:
 - Store the export location per project
 - Set up a folder structure for exported layouts
 - Support for QGIS reports
-- Qt6 / QGIS 4 compatibility and testing on Windows and Linux
+- Testing on Windows and Linux
 - i18n Translations
 - Rename several layouts at once (for example with a prefix/suffix or find/replace)
 
@@ -212,10 +212,11 @@ Then run the tests from the repository folder:
 /Applications/QGIS.app/Contents/MacOS/python -m pytest
 ```
 
-These paths are for macOS. On Windows and Linux, use the Python that comes
-with your QGIS installation instead (on Windows, for example, from the
-OSGeo4W Shell). The tests run QGIS without a window, so QGIS doesn't need to
-be open. The repository folder must be named `layout_publisher`, because the
+To test with QGIS 4, run the same commands with the Python of your QGIS 4
+installation. These paths are for macOS. On Windows and Linux, use the Python
+that comes with your QGIS installation instead (on Windows, for example, from
+the OSGeo4W Shell). The tests run QGIS without a window, so QGIS doesn't need
+to be open. The repository folder must be named `layout_publisher`, because the
 tests import the plugin under that name.
 
 ## Development
